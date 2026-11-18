@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { describe, it, expect, beforeEach } from 'vitest'
 
 import { db } from '../../db/index.ts'
-import { userTable } from '../../db/schema.ts'
+import { users } from '../../db/schema.ts'
 import { verifyPassword } from '../../utils/hash.util.ts'
 import { app, jsonRequest, rawRequest, readJson, resetDatabase } from '../../utils/test.util.ts'
 import type { User } from './user.entity.ts'
@@ -46,7 +46,7 @@ describe('POST /user', () => {
   it('should store the password hashed, never in plain text', async () => {
     const { body } = await createUser()
 
-    const [row] = await db.select().from(userTable).where(eq(userTable.id, body.id))
+    const [row] = await db.select().from(users).where(eq(users.id, body.id))
     expect(row.password).not.toBe('secret123')
     expect(row.password).toContain(':')
     await expect(verifyPassword('secret123', row.password)).resolves.toBe(true)
@@ -166,7 +166,7 @@ describe('PUT /user/{id}', () => {
     const res = await jsonRequest('PUT', `/user/${created.id}`, { password: 'newSecret456' })
     expect(res.status).toBe(200)
 
-    const [row] = await db.select().from(userTable).where(eq(userTable.id, created.id))
+    const [row] = await db.select().from(users).where(eq(users.id, created.id))
     await expect(verifyPassword('newSecret456', row.password)).resolves.toBe(true)
     await expect(verifyPassword('secret123', row.password)).resolves.toBe(false)
   })
@@ -220,7 +220,7 @@ describe('PUT /user/{id}', () => {
 
     await jsonRequest('PUT', `/user/${created.id}`, {})
 
-    const [row] = await db.select().from(userTable).where(eq(userTable.id, created.id))
+    const [row] = await db.select().from(users).where(eq(users.id, created.id))
     expect(row.username).toBe('johndoe')
     expect(row.email).toBe('john@example.com')
   })
@@ -236,7 +236,7 @@ describe('DELETE /user/{id}', () => {
     expect(res.status).toBe(200)
     expect(body.id).toBe(created.id)
 
-    const remaining = await db.select().from(userTable).where(eq(userTable.id, created.id))
+    const remaining = await db.select().from(users).where(eq(users.id, created.id))
     expect(remaining).toHaveLength(0)
   })
 

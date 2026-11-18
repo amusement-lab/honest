@@ -15,7 +15,7 @@ export const notes = sqliteTable('notes', {
   status: text('status').notNull().default('pending'),
 });
 
-export const userTable = sqliteTable('users', {
+export const users = sqliteTable('users', {
   id: text('id')
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID()),

@@ -1,6 +1,6 @@
 import app from '../modules/app.module.ts';
 import { db, isTest } from '../db/index.ts';
-import { notes, userTable } from '../db/schema.ts';
+import { notes, users } from '../db/schema.ts';
 
 export { app };
 
@@ -48,5 +48,5 @@ export async function resetDatabase() {
   if (!isTest) throw new Error('resetDatabase() must only run inside tests');
 
   await db.delete(notes);
-  await db.delete(userTable);
+  await db.delete(users);
 }
