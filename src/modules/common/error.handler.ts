@@ -2,6 +2,8 @@ import { HTTPException } from 'hono/http-exception'
 import type { ErrorHandler } from 'hono'
 import type { OpenAPIHonoOptions } from '@hono/zod-openapi'
 
+import type { AppEnv } from '../../middleware/auth.middleware.ts'
+
 /**
  * Handles request-validation failures.
  * Passed to OpenAPIHono's `defaultHook` option.
@@ -20,7 +22,7 @@ export const handleValidationError: NonNullable<OpenAPIHonoOptions<any>['default
  * and the 500 fallback.
  * Passed to `app.onError`.
  */
-export const handleError: ErrorHandler = (err, c) => {
+export const handleError: ErrorHandler<AppEnv> = (err, c) => {
   if (err instanceof HTTPException) {
     return c.json({ message: err.message }, err.status);
   }
@@ -45,6 +47,16 @@ export const handleError: ErrorHandler = (err, c) => {
       return c.json({ message: "Referenced resource not found" }, 400);
     }
   }
+
+  // Anything that reaches this point is a bug or an infrastructure failure.
+  // Without this line production 500s are completely silent.
+  console.error({
+    level: "error",
+    time: new Date().toISOString(),
+    method: c.req.method,
+    path: c.req.path,
+    err,
+  });
 
   return c.json({ message: "Internal Server Error" }, 500);
 }

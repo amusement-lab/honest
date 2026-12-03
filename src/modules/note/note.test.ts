@@ -3,13 +3,22 @@ import { describe, it, expect, beforeEach } from 'vitest'
 
 import { db } from '../../db/index.ts'
 import { notes } from '../../db/schema.ts'
-import { app, jsonRequest, rawRequest, readJson, resetDatabase } from '../../utils/test.util.ts'
+import {
+  app,
+  createTestUser,
+  jsonRequest,
+  rawRequest,
+  readJson,
+  resetDatabase,
+} from '../../utils/test.util.ts'
 import type { Note } from './note.entity.ts'
 
 const MISSING_ID = '550e8400-e29b-41d4-a716-446655440000'
 
 /** The `{ message }` envelope produced by `app.onError`. */
 type ErrorBody = { message: string }
+
+let currentUser: Awaited<ReturnType<typeof createTestUser>>
 
 function notePayload(overrides: Record<string, unknown> = {}) {
   return {
@@ -25,13 +34,74 @@ function notePayload(overrides: Record<string, unknown> = {}) {
   }
 }
 
-async function createNote(overrides: Record<string, unknown> = {}) {
-  const res = await jsonRequest('POST', '/note', notePayload(overrides))
+function request(method: string, path: string, body?: unknown) {
+  return jsonRequest(method, path, body, currentUser.headers)
+}
+
+async function createNote(overrides: Record<string, unknown> = {}, headers = currentUser.headers) {
+  const res = await jsonRequest('POST', '/note', notePayload(overrides), headers)
   return { res, body: await readJson<Note>(res) }
 }
 
 beforeEach(async () => {
   await resetDatabase()
+  currentUser = await createTestUser()
+})
+
+describe('authentication', () => {
+  it('should return 401 when listing notes without a token', async () => {
+    const res = await jsonRequest('GET', '/note')
+    expect(res.status).toBe(401)
+  })
+
+  it('should return 401 when creating a note without a token', async () => {
+    const res = await jsonRequest('POST', '/note', notePayload())
+    expect(res.status).toBe(401)
+  })
+
+  it('should return 401 for an invalid token', async () => {
+    const res = await jsonRequest('GET', '/note', undefined, {
+      Authorization: 'Bearer not-a-token',
+    })
+    expect(res.status).toBe(401)
+  })
+
+  it('should only list notes owned by the authenticated user', async () => {
+    await createNote()
+    const other = await createTestUser({ email: 'other@example.com' })
+    await createNote({ name: 'Other Note' }, other.headers)
+
+    const res = await request('GET', '/note')
+    const body = await readJson<Note[]>(res)
+
+    expect(res.status).toBe(200)
+    expect(body).toHaveLength(1)
+    expect(body[0].name).toBe('Test Note')
+    expect(body[0].userId).toBe(currentUser.body.user.id)
+  })
+
+  it('should not expose, update, or delete another user\'s note', async () => {
+    const { body: owned } = await createNote()
+    const other = await createTestUser({ email: 'other@example.com' })
+    currentUser = other
+
+    const get = await request('GET', `/note/${owned.id}`)
+    const update = await request('PUT', `/note/${owned.id}`, { vendor: 'Hijacked' })
+    const remove = await request('DELETE', `/note/${owned.id}`)
+
+    expect(get.status).toBe(404)
+    expect(update.status).toBe(404)
+    expect(remove.status).toBe(404)
+
+    const [row] = await db.select().from(notes).where(eq(notes.id, owned.id))
+    expect(row.vendor).toBe('Test Vendor')
+  })
+
+  it('should ignore a client-supplied userId and use the token owner', async () => {
+    const { body } = await createNote({ userId: MISSING_ID })
+
+    expect(body.userId).toBe(currentUser.body.user.id)
+  })
 })
 
 describe('POST /note', () => {
@@ -56,7 +126,7 @@ describe('POST /note', () => {
   })
 
   it('should return 400 when a required field is missing', async () => {
-    const res = await jsonRequest('POST', '/note', { vendor: 'Only Vendor' })
+    const res = await request('POST', '/note', { vendor: 'Only Vendor' })
 
     expect(res.status).toBe(400)
     expect((await readJson<ErrorBody>(res)).message).toContain('date')
@@ -78,12 +148,12 @@ describe('POST /note', () => {
   })
 
   it('should return 415 when the content type is not JSON', async () => {
-    const res = await rawRequest('POST', '/note', 'text/plain', 'not json')
+    const res = await rawRequest('POST', '/note', 'text/plain', 'not json', currentUser.headers)
     expect(res.status).toBe(415)
   })
 
   it('should return 400 when the JSON body is empty', async () => {
-    const res = await jsonRequest('POST', '/note', undefined)
+    const res = await request('POST', '/note', undefined)
     expect(res.status).toBe(400)
   })
 
@@ -91,7 +161,10 @@ describe('POST /note', () => {
     // Regression: without `required: true` on the route body, zod-openapi
     // skipped validation and the empty object reached the database, which
     // surfaced as a 500 instead of a 400.
-    const res = await app.request('/note', { method: 'POST' })
+    const res = await app.request('/note', {
+      method: 'POST',
+      headers: currentUser.headers,
+    })
 
     expect(res.status).toBe(400)
     expect((await readJson<ErrorBody>(res)).message).toContain('date')
@@ -100,17 +173,17 @@ describe('POST /note', () => {
 
 describe('GET /note', () => {
   it('should return an empty list when there are no notes', async () => {
-    const res = await jsonRequest('GET', '/note')
+    const res = await request('GET', '/note')
 
     expect(res.status).toBe(200)
     await expect(res.json()).resolves.toEqual([])
   })
 
-  it('should return all notes', async () => {
+  it('should return all notes for the authenticated user', async () => {
     await createNote()
     await createNote({ name: 'Second Note', vendor: 'Vendor B' })
 
-    const res = await jsonRequest('GET', '/note')
+    const res = await request('GET', '/note')
     const body = await readJson<Note[]>(res)
 
     expect(res.status).toBe(200)
@@ -123,7 +196,7 @@ describe('GET /note/{id}', () => {
   it('should return the requested note', async () => {
     const { body: created } = await createNote()
 
-    const res = await jsonRequest('GET', `/note/${created.id}`)
+    const res = await request('GET', `/note/${created.id}`)
     const body = await readJson<Note>(res)
 
     expect(res.status).toBe(200)
@@ -131,7 +204,7 @@ describe('GET /note/{id}', () => {
   })
 
   it('should return 404 when the note does not exist', async () => {
-    const res = await jsonRequest('GET', `/note/${MISSING_ID}`)
+    const res = await request('GET', `/note/${MISSING_ID}`)
     const body = await readJson<ErrorBody>(res)
 
     expect(res.status).toBe(404)
@@ -139,7 +212,7 @@ describe('GET /note/{id}', () => {
   })
 
   it('should return 400 when the id is not a UUID', async () => {
-    const res = await jsonRequest('GET', '/note/not-a-uuid')
+    const res = await request('GET', '/note/not-a-uuid')
 
     expect(res.status).toBe(400)
     expect((await readJson<ErrorBody>(res)).message).toContain('id')
@@ -150,7 +223,7 @@ describe('PUT /note/{id}', () => {
   it('should update only the provided fields', async () => {
     const { body: created } = await createNote()
 
-    const res = await jsonRequest('PUT', `/note/${created.id}`, { vendor: 'Updated Vendor' })
+    const res = await request('PUT', `/note/${created.id}`, { vendor: 'Updated Vendor' })
     const body = await readJson<Note>(res)
 
     expect(res.status).toBe(200)
@@ -162,14 +235,14 @@ describe('PUT /note/{id}', () => {
   it('should persist the update in the database', async () => {
     const { body: created } = await createNote()
 
-    await jsonRequest('PUT', `/note/${created.id}`, { amount: 42 })
+    await request('PUT', `/note/${created.id}`, { amount: 42 })
 
     const [row] = await db.select().from(notes).where(eq(notes.id, created.id))
     expect(row.amount).toBe(42)
   })
 
   it('should return 404 when the note does not exist', async () => {
-    const res = await jsonRequest('PUT', `/note/${MISSING_ID}`, { vendor: 'Ghost' })
+    const res = await request('PUT', `/note/${MISSING_ID}`, { vendor: 'Ghost' })
 
     expect(res.status).toBe(404)
   })
@@ -177,7 +250,7 @@ describe('PUT /note/{id}', () => {
   it('should return 400 when the body is invalid', async () => {
     const { body: created } = await createNote()
 
-    const res = await jsonRequest('PUT', `/note/${created.id}`, { amount: -5 })
+    const res = await request('PUT', `/note/${created.id}`, { amount: -5 })
 
     expect(res.status).toBe(400)
   })
@@ -187,7 +260,7 @@ describe('PUT /note/{id}', () => {
     // to surface as a 500 instead of a 400.
     const { body: created } = await createNote()
 
-    const res = await jsonRequest('PUT', `/note/${created.id}`, {})
+    const res = await request('PUT', `/note/${created.id}`, {})
     const body = await readJson<ErrorBody>(res)
 
     expect(res.status).toBe(400)
@@ -195,7 +268,7 @@ describe('PUT /note/{id}', () => {
   })
 
   it('should return 400 for an empty body even when the note does not exist', async () => {
-    const res = await jsonRequest('PUT', `/note/${MISSING_ID}`, {})
+    const res = await request('PUT', `/note/${MISSING_ID}`, {})
 
     expect(res.status).toBe(400)
     expect((await readJson<ErrorBody>(res)).message).toContain('No fields to update')
@@ -204,7 +277,7 @@ describe('PUT /note/{id}', () => {
   it('should leave the row unchanged after an empty-body update', async () => {
     const { body: created } = await createNote()
 
-    await jsonRequest('PUT', `/note/${created.id}`, {})
+    await request('PUT', `/note/${created.id}`, {})
 
     const [row] = await db.select().from(notes).where(eq(notes.id, created.id))
     expect(row).toEqual(created)
@@ -215,7 +288,7 @@ describe('DELETE /note/{id}', () => {
   it('should delete the note and remove the row', async () => {
     const { body: created } = await createNote()
 
-    const res = await jsonRequest('DELETE', `/note/${created.id}`)
+    const res = await request('DELETE', `/note/${created.id}`)
     const body = await readJson<Note>(res)
 
     expect(res.status).toBe(200)
@@ -228,14 +301,14 @@ describe('DELETE /note/{id}', () => {
   it('should return 404 when deleting the same note twice', async () => {
     const { body: created } = await createNote()
 
-    await jsonRequest('DELETE', `/note/${created.id}`)
-    const res = await jsonRequest('DELETE', `/note/${created.id}`)
+    await request('DELETE', `/note/${created.id}`)
+    const res = await request('DELETE', `/note/${created.id}`)
 
     expect(res.status).toBe(404)
   })
 
   it('should return 400 when the id is not a UUID', async () => {
-    const res = await jsonRequest('DELETE', '/note/123')
+    const res = await request('DELETE', '/note/123')
 
     expect(res.status).toBe(400)
   })

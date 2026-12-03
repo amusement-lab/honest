@@ -1,19 +1,4 @@
-import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
-
-export const notes = sqliteTable('notes', {
-  id: text('id')
-    .primaryKey()
-    .$defaultFn(() => crypto.randomUUID()),
-  date: text('date').notNull(),
-  vendor: text('vendor').notNull(),
-  name: text('name').notNull(),
-  amount: integer('amount').notNull(),
-  unit: text('unit').notNull(),
-  price: integer('price').notNull(),
-  category: text('category').notNull(),
-  totalPrice: integer('total_price').notNull(),
-  status: text('status').notNull().default('pending'),
-});
+import { sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core';
 
 export const users = sqliteTable('users', {
   id: text('id')
@@ -23,3 +8,29 @@ export const users = sqliteTable('users', {
   email: text('email', { length: 255 }).notNull().unique(),
   password: text('password', { length: 255 }).notNull(),
 });
+
+export const notes = sqliteTable(
+  'notes',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    date: text('date').notNull(),
+    vendor: text('vendor').notNull(),
+    name: text('name').notNull(),
+    amount: integer('amount').notNull(),
+    unit: text('unit').notNull(),
+    price: integer('price').notNull(),
+    category: text('category').notNull(),
+    totalPrice: integer('total_price').notNull(),
+    status: text('status').notNull().default('pending'),
+  },
+  (table) => [
+    index('notes_user_id_idx').on(table.userId),
+    index('notes_date_idx').on(table.date),
+    index('notes_category_idx').on(table.category),
+  ],
+);

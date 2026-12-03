@@ -1,4 +1,9 @@
+import { config } from 'dotenv';
 import { defineConfig } from 'vitest/config';
+
+// Load the test environment before any test module (or global setup) imports
+// the app. `config()` also populates `process.env`, which globalSetup reads.
+const testEnv = config({ path: '.env.test' }).parsed ?? {};
 
 export default defineConfig({
   test: {
@@ -10,12 +15,7 @@ export default defineConfig({
     // Keep module state per file. Nothing closes the shared connection between
     // files, so `--no-isolate` works as well; this is a hygiene choice.
     isolate: true,
-    // Make test mode explicit instead of relying on ambient environment vars.
-    // DATABASE_URL_TEST is intentionally not set here: globalSetup runs outside
-    // the worker env, so both sides must resolve it from the same source.
-    env: {
-      VITEST: 'true',
-      NODE_ENV: 'test',
-    },
+    // Make the test environment explicit for the worker processes.
+    env: testEnv,
   },
 });

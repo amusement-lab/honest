@@ -2,6 +2,7 @@ import { z } from '@hono/zod-openapi'
 
 export const NoteSchema = z.object({
   id: z.uuid().openapi({ example: '550e8400-e29b-41d4-a716-446655440000' }),
+  userId: z.uuid().openapi({ example: '550e8400-e29b-41d4-a716-446655440001' }),
   date: z.iso.date().openapi({ example: '2024-01-15' }),
   vendor: z.string().min(1).openapi({ example: 'Vendor A' }),
   name: z.string().min(1).openapi({ example: 'Item Name' }),
@@ -14,9 +15,10 @@ export const NoteSchema = z.object({
 }).openapi('Note')
 
 export const NotesSchema = z.array(NoteSchema).openapi('Notes')
-// `status` is omitted because NoteService always forces it to 'pending'.
-export const NoteCreateSchema = NoteSchema.omit({ id: true, status: true }).openapi('CreateNote')
-export const NoteUpdateSchema = NoteSchema.omit({ id: true }).partial().openapi('UpdateNote')
+// `userId` and `status` are server-owned: the owner comes from the JWT and the
+// status is always forced to 'pending' on create.
+export const NoteCreateSchema = NoteSchema.omit({ id: true, userId: true, status: true }).openapi('CreateNote')
+export const NoteUpdateSchema = NoteSchema.omit({ id: true, userId: true }).partial().openapi('UpdateNote')
 
 export type Note = z.infer<typeof NoteSchema>
 export type Notes = z.infer<typeof NotesSchema>

@@ -5,13 +5,19 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
+    "build": "tsdown",
+    "start": "node dist/index.js",
     "dev": "tsx watch src/index.ts",
     "ncu": "ncu",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx src/db/seed.ts",
     "db:studio": "drizzle-kit studio"
   },
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "packageManager": "pnpm@12.18.0",
   "dependencies": {
     "@hono/node-server": "^2.1.8",
     "@hono/swagger-ui": "^0.6.2",
@@ -28,6 +34,7 @@
     "@types/node": "^26.6.6",
     "drizzle-kit": "^0.31.11",
     "npm-check-updates": "^23.1.1",
+    "tsdown": "^0.23.8",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"

@@ -1,23 +1,22 @@
-import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 
-const DEFAULT_DEV_DB_PATH = './db/data/sqlite.db';
-const testDbPath = process.env.DATABASE_URL_TEST || './db/data/sqlite.test.db';
+import { requireEnv } from './env.util.ts';
+
+// Vitest loads `.env.test` before this file runs, so the test database path is
+// the same one the application module will open in the workers.
+const testDbPath = requireEnv('DATABASE_URL');
 
 /** Set only after setup() finishes, so a failed setup never deletes files. */
 let setupSucceeded = false;
 
-/** Refuses to run destructive test setup against the development database. */
-function assertNotDevDatabase() {
-  const devDbPath = process.env.DATABASE_URL || DEFAULT_DEV_DB_PATH;
-  if (path.resolve(testDbPath) === path.resolve(devDbPath)) {
-    throw new Error(
-      `Refusing to run destructive test setup against the development database: ${testDbPath}`,
-    );
+/** Refuses to run destructive test setup against anything but a test database. */
+function assertTestDatabase() {
+  if (!path.resolve(testDbPath).endsWith('sqlite.test.db')) {
+    throw new Error(`Refusing to run destructive test setup against: ${testDbPath}`);
   }
 }
 
@@ -26,7 +25,7 @@ function assertNotDevDatabase() {
  * The guard lives here so every caller is protected, including teardown.
  */
 function removeDatabaseFiles() {
-  assertNotDevDatabase();
+  assertTestDatabase();
   for (const suffix of ['', '-journal', '-wal', '-shm']) {
     fs.rmSync(`${testDbPath}${suffix}`, { force: true });
   }
