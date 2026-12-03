@@ -71,9 +71,15 @@ optional: variables injected by the platform or systemd are already in
 `process.env`, and `dotenv` only fills values that are missing. Never commit or
 publicly expose `.env`.
 
-Tests use the committed [`.env.test`](/home/dipadana/document/honest/.env.test),
-which points at `./db/data/sqlite.test.db`; Vitest loads it through
-`vitest.config.ts`, so no test-specific code lives in the app.
+Tests use `.env.test`, which is ignored by Git and points at
+`./db/data/sqlite.test.db`. Create it once from the committed example:
+
+```bash
+cp .env.test.example .env.test
+```
+
+Vitest loads it through `vitest.config.ts`, so no test-specific code lives in the
+app.
 
 #### Database Setup
 
