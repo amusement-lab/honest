@@ -3,11 +3,18 @@ import { swaggerUI } from '@hono/swagger-ui'
 
 import { handleValidationError, handleError } from './common/error.handler.ts'
 import common from './common/common.controller.ts'
+import auth from './auth/auth.controller.ts'
 import note from './note/note.controller.ts'
-import user from './user/user.controller.ts'
+import type { AppEnv } from '../middleware/auth.middleware.ts'
 
-const app = new OpenAPIHono({
+const app = new OpenAPIHono<AppEnv>({
   defaultHook: handleValidationError,
+})
+
+app.openAPIRegistry.registerComponent('securitySchemes', 'BearerAuth', {
+  type: 'http',
+  scheme: 'bearer',
+  bearerFormat: 'JWT',
 })
 
 app.doc('/doc', {
@@ -19,9 +26,11 @@ app.doc('/doc', {
 })
 app.get('/doc-ui', swaggerUI({ url: '/doc' }))
 
-app.route('/user', user)
+app.route('/auth', auth)
 app.route('/note', note)
 app.route('/', common)
+
+app.notFound((c) => c.json({ message: 'Not Found' }, 404))
 
 app.onError(handleError)
 

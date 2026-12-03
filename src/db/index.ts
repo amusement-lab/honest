@@ -1,25 +1,24 @@
-import 'dotenv/config';
+import fs from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 
+import { requireEnv } from '../utils/env.util.ts';
 import * as schema from './schema.ts';
 
-export const isTest = process.env.VITEST === 'true' || process.env.NODE_ENV === 'test';
+const databaseUrl = requireEnv('DATABASE_URL');
 
-const devDbPath = process.env.DATABASE_URL || './db/data/sqlite.db';
+// Always resolve to an absolute path so the database does not depend on the
+// directory the process happens to be started from.
+const dbPath = path.resolve(databaseUrl);
 
-// Tests get their own throwaway file; the dev server and seed script use the
-// regular one. This guard refuses to open the dev file in test mode, and
-// `src/utils/test-setup.util.ts` refuses to delete it.
-const dbPath = isTest
-  ? process.env.DATABASE_URL_TEST || './db/data/sqlite.test.db'
-  : devDbPath;
-
-if (isTest && path.resolve(dbPath) === path.resolve(devDbPath)) {
-  throw new Error(`Refusing to open the development database in test mode: ${dbPath}`);
-}
+// `db/data/` is gitignored, so it does not exist on a fresh clone or deploy.
+fs.mkdirSync(path.dirname(dbPath), { recursive: true });
 
 export const client = new Database(dbPath);
+
+client.pragma('journal_mode = WAL');
+client.pragma('foreign_keys = ON');
+client.pragma('busy_timeout = 5000');
 
 export const db = drizzle(client, { schema });

@@ -1,6 +1,7 @@
 import app from '../modules/app.module.ts';
-import { db, isTest } from '../db/index.ts';
+import { db } from '../db/index.ts';
 import { notes, users } from '../db/schema.ts';
+import type { AuthResponse } from '../modules/auth/auth.entity.ts';
 
 export { app };
 
@@ -25,10 +26,16 @@ export function jsonRequest(
 }
 
 /** Sends a request with an arbitrary (non-JSON) content type. */
-export function rawRequest(method: string, path: string, contentType: string, body: string) {
+export function rawRequest(
+  method: string,
+  path: string,
+  contentType: string,
+  body: string,
+  headers: Record<string, string> = {},
+) {
   return app.request(path, {
     method,
-    headers: { 'Content-Type': contentType },
+    headers: { 'Content-Type': contentType, ...headers },
     body,
   });
 }
@@ -38,6 +45,25 @@ export async function readJson<T = unknown>(res: Response): Promise<T> {
   return (await res.json()) as T;
 }
 
+export function authHeaders(token: string): Record<string, string> {
+  return { Authorization: `Bearer ${token}` };
+}
+
+/** Registers a user through the public API and returns its JWT. */
+export async function createTestUser(overrides: Record<string, unknown> = {}) {
+  const payload = {
+    username: 'testuser',
+    email: `test-${crypto.randomUUID()}@example.com`,
+    password: 'secret123',
+    ...overrides,
+  };
+
+  const res = await jsonRequest('POST', '/auth/register', payload);
+  const body = await readJson<AuthResponse & { message?: string }>(res);
+
+  return { res, body, token: body.token, headers: authHeaders(body.token) };
+}
+
 /**
  * Empties every table so each test starts from a clean slate.
  *
@@ -45,7 +71,9 @@ export async function readJson<T = unknown>(res: Response): Promise<T> {
  * if called outside a test run, so a stray script cannot empty the dev database.
  */
 export async function resetDatabase() {
-  if (!isTest) throw new Error('resetDatabase() must only run inside tests');
+  if (process.env.NODE_ENV !== 'test') {
+    throw new Error('resetDatabase() must only run inside tests');
+  }
 
   await db.delete(notes);
   await db.delete(users);
