@@ -1,60 +1,85 @@
-import { scryptAsync } from '@noble/hashes/scrypt.js'
 import { bytesToHex, hexToBytes, randomBytes } from '@noble/hashes/utils.js'
 
-const SCRYPT_OPTS = {
-  N: 16384, // 2**14 CPU/memory cost
-  r: 8,     // block size
-  p: 1,     // parallelization
-  dkLen: 32, // derived key length
+const SALT_BYTES = 16
+const KEY_BYTES = 32
+
+/** OWASP recommendation for PBKDF2-HMAC-SHA256. */
+const PBKDF2_ITERATIONS = 600_000
+const PBKDF2_HASH = 'SHA-256'
+
+/** Reject absurd iteration counts from a tampered stored hash. */
+const PBKDF2_MAX_ITERATIONS = 2_000_000
+
+function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false
+
+  let diff = 0
+  for (let i = 0; i < a.length; i++) {
+    diff |= a[i] ^ b[i]
+  }
+  return diff === 0
+}
+
+async function deriveKey(
+  password: string,
+  salt: Uint8Array,
+  iterations: number,
+  keyBytes: number,
+): Promise<Uint8Array> {
+  const baseKey = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits'],
+  )
+
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: PBKDF2_HASH, salt: salt as BufferSource, iterations },
+    baseKey,
+    keyBytes * 8,
+  )
+
+  return new Uint8Array(bits)
 }
 
 /**
- * Hashes a plaintext password using the Scrypt algorithm from @noble/hashes.
- * Returns a serialized string in the format `${saltHex}:${derivedKeyHex}`.
+ * Hashes a value using PBKDF2-HMAC-SHA256 from Web Crypto.
+ * Returns a self-describing string:
+ * `pbkdf2-sha256$i=600000$<saltHex>$<derivedKeyHex>`
  */
-export async function hashPassword(password: string): Promise<string> {
-  const salt = randomBytes(16)
-  const derivedKey = await scryptAsync(password, salt, SCRYPT_OPTS)
-  
-  const saltHexString = String(bytesToHex(salt))
-  const derivedKeyHexString = String(bytesToHex(derivedKey))
-  
-  return `${saltHexString}:${derivedKeyHexString}`
+export async function createHash(value: string): Promise<string> {
+  const salt = randomBytes(SALT_BYTES)
+  const derivedKey = await deriveKey(value, salt, PBKDF2_ITERATIONS, KEY_BYTES)
+
+  return `pbkdf2-sha256$i=${PBKDF2_ITERATIONS}$${bytesToHex(salt)}$${bytesToHex(derivedKey)}`
 }
 
-
 /**
- * Verifies a plaintext password against a stored Scrypt hash.
+ * Verifies a value against a stored PBKDF2 hash.
+ * The iteration count and salt are read from the hash itself.
  */
-export async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
-  const parts = storedHash.split(':')
-  if (parts.length !== 2) return false
+export async function verifyHash(value: string, storedHash: string): Promise<boolean> {
+  const parts = storedHash.split('$')
+  if (parts.length !== 4) return false
 
-  const [saltHexString, derivedKeyHexString] = parts
-  if (!saltHexString || !derivedKeyHexString) return false
+  const [algorithm, paramsPart, saltHexString, derivedKeyHexString] = parts
+  if (algorithm !== 'pbkdf2-sha256' || !saltHexString || !derivedKeyHexString) return false
+
+  const match = /^i=(\d+)$/.exec(paramsPart)
+  const iterations = match ? Number(match[1]) : Number.NaN
+  if (!Number.isInteger(iterations) || iterations < 1 || iterations > PBKDF2_MAX_ITERATIONS) {
+    return false
+  }
 
   try {
     const salt = hexToBytes(saltHexString)
     const expectedKey = hexToBytes(derivedKeyHexString)
+    if (expectedKey.length < 4) return false
 
-    const derivedKey = await scryptAsync(password, salt, {
-      ...SCRYPT_OPTS,
-      dkLen: expectedKey.length,
-    })
-
-    if (derivedKey.length !== expectedKey.length) return false
-
-    // Constant-time comparison
-    let diff = 0
-    for (let i = 0; i < derivedKey.length; i++) {
-      diff |= derivedKey[i] ^ expectedKey[i]
-    }
-    return diff === 0
+    const derivedKey = await deriveKey(value, salt, iterations, expectedKey.length)
+    return timingSafeEqual(derivedKey, expectedKey)
   } catch {
     return false
   }
 }
-
-export const hash = hashPassword
-export const verify = verifyPassword
-

@@ -17,7 +17,7 @@ This template mimics NestJS's **folder structure** and **separation of concerns*
 - Zod request/response validation through `@hono/zod-openapi`
 - Route utility (`CreateRouteUtil`) for standardized route definitions
 - Authentication module: `POST /auth/register`, `POST /auth/login`, `GET /auth/me` with JWT bearer tokens
-- Scrypt-hashed passwords via `@noble/hashes` and case-insensitive, normalized emails
+- PBKDF2-SHA256-hashed passwords via Web Crypto and case-insensitive, normalized emails
 - Note module (full CRUD), scoped to the authenticated user
 - Production build with `tsdown`, env-based `PORT`, deploy-time migrations, and graceful shutdown
 - Automated Vitest suite: global setup applies the Drizzle migrations to a throwaway SQLite database, then deletes it on teardown
