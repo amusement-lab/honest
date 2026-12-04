@@ -1,5 +1,9 @@
 import { z } from '@hono/zod-openapi'
 
+/** Single source of truth for the note status vocabulary. */
+export const NOTE_STATUSES = ['todo', 'done', 'pending'] as const
+export const NoteStatusSchema = z.enum(NOTE_STATUSES)
+
 export const NoteSchema = z.object({
   id: z.uuid().openapi({ example: '550e8400-e29b-41d4-a716-446655440000' }),
   userId: z.uuid().openapi({ example: '550e8400-e29b-41d4-a716-446655440001' }),
@@ -11,7 +15,7 @@ export const NoteSchema = z.object({
   price: z.number().nonnegative().openapi({ example: 1000 }),
   category: z.string().min(1).openapi({ example: 'Electronics' }),
   totalPrice: z.number().nonnegative().openapi({ example: 10000 }),
-  status: z.string().min(1).openapi({ example: 'active' }),
+  status: NoteStatusSchema.openapi({ example: 'pending' }),
 }).openapi('Note')
 
 export const NotesSchema = z.array(NoteSchema).openapi('Notes')

@@ -1,5 +1,7 @@
 import { sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core';
 
+import { NOTE_STATUSES } from '../modules/note/note.entity.ts';
+
 export const users = sqliteTable('users', {
   id: text('id')
     .primaryKey()
@@ -26,7 +28,7 @@ export const notes = sqliteTable(
     price: integer('price').notNull(),
     category: text('category').notNull(),
     totalPrice: integer('total_price').notNull(),
-    status: text('status').notNull().default('pending'),
+    status: text('status', { enum: [...NOTE_STATUSES] }).notNull().default('pending'),
   },
   (table) => [
     index('notes_user_id_idx').on(table.userId),
