@@ -2,11 +2,11 @@ import 'dotenv/config'
 import { serve } from '@hono/node-server'
 
 import { client } from './db/index.ts'
+import { getEnv } from './env.ts'
 import app from './modules/app.module.ts'
-import { requireEnv } from './utils/env.util.ts'
 import { registerShutdownHandlers } from './utils/shutdown.util.ts'
 
-const port = Number(requireEnv('PORT'))
+const port = getEnv().PORT
 
 // Migrations are a deploy step (`pnpm db:migrate`), not a startup step.
 const server = serve({

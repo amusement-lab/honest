@@ -1,5 +1,6 @@
 import app from '../modules/app.module.ts';
 import { db } from '../db/index.ts';
+import { getEnv } from '../env.ts';
 import { notes, users } from '../db/schema.ts';
 import type { AuthResponse } from '../modules/auth/auth.entity.ts';
 
@@ -71,7 +72,7 @@ export async function createTestUser(overrides: Record<string, unknown> = {}) {
  * if called outside a test run, so a stray script cannot empty the dev database.
  */
 export async function resetDatabase() {
-  if (process.env.NODE_ENV !== 'test') {
+  if (getEnv().NODE_ENV !== 'test') {
     throw new Error('resetDatabase() must only run inside tests');
   }
 

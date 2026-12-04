@@ -3,10 +3,10 @@ import path from 'node:path';
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 
-import { requireEnv } from '../utils/env.util.ts';
+import { getEnv } from '../env.ts';
 import * as schema from './schema.ts';
 
-const databaseUrl = requireEnv('DATABASE_URL');
+const databaseUrl = getEnv().DATABASE_URL;
 
 // Always resolve to an absolute path so the database does not depend on the
 // directory the process happens to be started from.
