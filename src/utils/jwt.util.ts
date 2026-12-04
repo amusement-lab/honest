@@ -1,9 +1,6 @@
 import { sign, verify } from 'hono/jwt';
 
-import { requireEnv } from './env.util.ts';
-
-const jwtSecret = requireEnv('JWT_SECRET');
-const jwtExpiresIn = requireEnv('JWT_EXPIRES_IN');
+import { getEnv } from '../env.ts';
 
 export type JwtPayload = {
   sub: string;
@@ -35,9 +32,9 @@ function parseDuration(value: string): number {
   return amount * unit;
 }
 
-const tokenLifetimeSeconds = parseDuration(jwtExpiresIn);
-
 export async function createToken(user: { id: string; email: string; username: string }): Promise<string> {
+  const { JWT_SECRET, JWT_EXPIRES_IN } = getEnv();
+  const tokenLifetimeSeconds = parseDuration(JWT_EXPIRES_IN);
   const now = Math.floor(Date.now() / 1000);
 
   return sign(
@@ -48,13 +45,13 @@ export async function createToken(user: { id: string; email: string; username: s
       iat: now,
       exp: now + tokenLifetimeSeconds,
     } satisfies JwtPayload,
-    jwtSecret,
+    JWT_SECRET,
     'HS256',
   );
 }
 
 export async function verifyToken(token: string): Promise<JwtPayload> {
-  const payload = await verify(token, jwtSecret, 'HS256');
+  const payload = await verify(token, getEnv().JWT_SECRET, 'HS256');
 
   if (
     typeof payload.sub !== 'string' ||
