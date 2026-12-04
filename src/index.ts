@@ -13,7 +13,7 @@ const server = serve({
   fetch: app.fetch,
   port,
 }, (info) => {
-  console.log(`Server is running on http://localhost:${info.port}`)
+  console.log(`Server is running on http://0.0.0.0:${info.port}`)
 })
 
 registerShutdownHandlers(server, client)
