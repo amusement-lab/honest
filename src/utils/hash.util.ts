@@ -7,7 +7,7 @@ const KEY_BYTES = 32
  * Tuned for the Cloudflare Workers free plan CPU budget. This is below OWASP's
  * current recommendation (600,000), so pair it with rate limiting and MFA.
  */
-const PBKDF2_ITERATIONS = 100_000
+const PBKDF2_ITERATIONS = 60_000
 const PBKDF2_HASH = 'SHA-256'
 const ALGORITHM = 'pbkdf2-sha256'
 
@@ -97,7 +97,7 @@ async function deriveKey(
 /**
  * Hashes a value using PBKDF2-HMAC-SHA256 from Web Crypto, with the value
  * peppered first. Returns a self-describing string:
- * `pbkdf2-sha256$i=100000$pv=1$<saltHex>$<derivedKeyHex>`
+ * `pbkdf2-sha256$i=60000$pv=1$<saltHex>$<derivedKeyHex>`
  */
 export async function createHash(value: string): Promise<string> {
   const { PEPPER } = getEnv()

@@ -10,7 +10,7 @@ describe('hash utility', () => {
     const parts = hash.split('$')
     expect(parts).toHaveLength(5)
     expect(parts[0]).toBe('pbkdf2-sha256')
-    expect(parts[1]).toBe('i=100000')
+    expect(parts[1]).toBe('i=60000')
     expect(parts[2]).toBe('pv=1')
     expect(parts[3].length).toBe(32) // 16 bytes hex
     expect(parts[4].length).toBe(64) // 32 bytes hex
