@@ -1,5 +1,3 @@
-import { bytesToHex, hexToBytes, randomBytes } from '@noble/hashes/utils.js'
-
 import { getEnv } from '../env.ts'
 
 const SALT_BYTES = 16
@@ -18,6 +16,28 @@ const PBKDF2_MAX_ITERATIONS = 2_000_000
 
 /** Stored in each hash so the pepper can be rotated later. */
 const PEPPER_VERSION = '1'
+
+function randomBytes(length: number): Uint8Array {
+  return crypto.getRandomValues(new Uint8Array(length))
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  let hex = ''
+  for (const byte of bytes) hex += byte.toString(16).padStart(2, '0')
+  return hex
+}
+
+function hexToBytes(hex: string): Uint8Array {
+  if (hex.length % 2 !== 0 || !/^[0-9a-f]*$/i.test(hex)) {
+    throw new Error('Invalid hex string')
+  }
+
+  const bytes = new Uint8Array(hex.length / 2)
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16)
+  }
+  return bytes
+}
 
 function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
   if (a.length !== b.length) return false
