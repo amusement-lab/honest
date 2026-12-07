@@ -121,7 +121,7 @@ describe('POST /note', () => {
   })
 
   it('should ignore a client-supplied status and force pending', async () => {
-    const { body } = await createNote({ status: 'approved' })
+    const { body } = await createNote({ status: 'done' })
     expect(body.status).toBe('pending')
   })
 
@@ -230,6 +230,24 @@ describe('PUT /note/{id}', () => {
     expect(body.vendor).toBe('Updated Vendor')
     expect(body.name).toBe('Test Note')
     expect(body.status).toBe('pending')
+  })
+
+  it('should accept a valid status', async () => {
+    const { body: created } = await createNote()
+
+    const res = await request('PUT', `/note/${created.id}`, { status: 'done' })
+    const body = await readJson<Note>(res)
+
+    expect(res.status).toBe(200)
+    expect(body.status).toBe('done')
+  })
+
+  it('should return 400 for an invalid status', async () => {
+    const { body: created } = await createNote()
+
+    const res = await request('PUT', `/note/${created.id}`, { status: 'active' })
+
+    expect(res.status).toBe(400)
   })
 
   it('should persist the update in the database', async () => {

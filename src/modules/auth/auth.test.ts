@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 
 import { db } from '../../db/index.ts'
 import { users } from '../../db/schema.ts'
-import { verifyPassword } from '../../utils/hash.util.ts'
+import { verifyHash } from '../../utils/hash.util.ts'
 import {
   app,
   authHeaders,
@@ -52,7 +52,7 @@ describe('POST /auth/register', () => {
     expect(body.user.email).toBe('john@example.com')
     expect(row.email).toBe('john@example.com')
     expect(row.password).not.toBe(credentials.password)
-    await expect(verifyPassword(credentials.password, row.password)).resolves.toBe(true)
+    await expect(verifyHash(credentials.password, row.password)).resolves.toBe(true)
   })
 
   it('should return 409 when the email is already registered (case-insensitive)', async () => {

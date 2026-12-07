@@ -4,11 +4,11 @@ import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 
-import { requireEnv } from './env.util.ts';
+import { getEnv } from '../env.ts';
 
 // Vitest loads `.env.test` before this file runs, so the test database path is
 // the same one the application module will open in the workers.
-const testDbPath = requireEnv('DATABASE_URL');
+const testDbPath = getEnv().DATABASE_URL;
 
 /** Set only after setup() finishes, so a failed setup never deletes files. */
 let setupSucceeded = false;
