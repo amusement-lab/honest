@@ -4,6 +4,7 @@ export type AppEnv = {
   DATABASE_URL: string
   JWT_SECRET: string
   JWT_EXPIRES_IN: string
+  PEPPER: string
 }
 
 type RawEnv = Record<string, string | undefined>
@@ -30,5 +31,6 @@ export function getEnv(): AppEnv {
     DATABASE_URL: required(raw, 'DATABASE_URL'),
     JWT_SECRET: required(raw, 'JWT_SECRET'),
     JWT_EXPIRES_IN: required(raw, 'JWT_EXPIRES_IN'),
+    PEPPER: required(raw, 'PEPPER'),
   }
 }

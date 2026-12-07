@@ -8,11 +8,25 @@ describe('hash utility', () => {
 
     expect(hash).toBeDefined()
     const parts = hash.split('$')
-    expect(parts).toHaveLength(4)
+    expect(parts).toHaveLength(5)
     expect(parts[0]).toBe('pbkdf2-sha256')
-    expect(parts[1]).toBe('i=600000')
-    expect(parts[2].length).toBe(32) // 16 bytes hex
-    expect(parts[3].length).toBe(64) // 32 bytes hex
+    expect(parts[1]).toBe('i=100000')
+    expect(parts[2]).toBe('pv=1')
+    expect(parts[3].length).toBe(32) // 16 bytes hex
+    expect(parts[4].length).toBe(64) // 32 bytes hex
+  })
+
+  it('should not verify when the pepper changes', async () => {
+    const password = 'mySecretPassword123'
+    const hash = await createHash(password)
+    const originalPepper = process.env.PEPPER
+
+    process.env.PEPPER = 'a-different-pepper'
+    try {
+      expect(await verifyHash(password, hash)).toBe(false)
+    } finally {
+      process.env.PEPPER = originalPepper
+    }
   })
 
   it('should verify a valid password against its hash', async () => {
