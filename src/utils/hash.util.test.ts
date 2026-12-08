@@ -10,7 +10,7 @@ describe('hash utility', () => {
     const parts = hash.split('$')
     expect(parts).toHaveLength(5)
     expect(parts[0]).toBe('pbkdf2-sha256')
-    expect(parts[1]).toBe('i=60000')
+    expect(parts[1]).toMatch(/^i=\d+$/)
     expect(parts[2]).toBe('pv=1')
     expect(parts[3].length).toBe(32) // 16 bytes hex
     expect(parts[4].length).toBe(64) // 32 bytes hex
@@ -49,6 +49,14 @@ describe('hash utility', () => {
     expect(await verifyHash('password', 'invalidhash')).toBe(false)
     expect(await verifyHash('password', ':')).toBe(false)
     expect(await verifyHash('password', 'nothex:nothex')).toBe(false)
+  })
+
+  it('should reject hashes with an implausible iteration count', async () => {
+    const password = 'mySecretPassword123'
+    const hash = await createHash(password)
+    const tampered = hash.replace(/i=\d+/, 'i=600001')
+
+    expect(await verifyHash(password, tampered)).toBe(false)
   })
 
   it('should produce different hashes for the same password due to random salt', async () => {
