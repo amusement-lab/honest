@@ -1,3 +1,5 @@
+import { eq } from 'drizzle-orm';
+
 import app from '../modules/app.module.ts';
 import { db } from '../db/index.ts';
 import { getEnv } from '../env.ts';
@@ -63,6 +65,38 @@ export async function createTestUser(overrides: Record<string, unknown> = {}) {
   const body = await readJson<AuthResponse & { message?: string }>(res);
 
   return { res, body, token: body.token, headers: authHeaders(body.token) };
+}
+
+/** Logs an existing user in and returns its JWT headers. */
+export async function loginTestUser(email: string, password = 'secret123') {
+  const res = await jsonRequest('POST', '/auth/login', { email, password });
+  const body = await readJson<AuthResponse>(res);
+
+  return { res, body, token: body.token, headers: authHeaders(body.token) };
+}
+
+/**
+ * Registers a user, promotes it directly in the database (there is no public
+ * way to become an admin), then logs in again so the token carries the role.
+ */
+export async function createTestAdmin(overrides: Record<string, unknown> = {}) {
+  const registered = await createTestUser(overrides);
+
+  await db
+    .update(users)
+    .set({ role: 'admin' })
+    .where(eq(users.id, registered.body.user.id));
+
+  const loggedIn = await loginTestUser(
+    registered.body.user.email,
+    String(overrides.password ?? 'secret123'),
+  );
+
+  return {
+    ...registered,
+    ...loggedIn,
+    user: loggedIn.body.user,
+  };
 }
 
 /**

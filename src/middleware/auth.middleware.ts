@@ -1,7 +1,9 @@
+import { HTTPException } from 'hono/http-exception'
 import { createMiddleware } from 'hono/factory'
 
 import type { JwtPayload } from '../utils/jwt.util.ts'
 import { verifyToken } from '../utils/jwt.util.ts'
+import type { UserRole } from '../modules/user/user.entity.ts'
 
 export type AppEnv = {
   Variables: {
@@ -33,3 +35,19 @@ export const authMiddleware = createMiddleware<AppEnv>(async (c, next) => {
 
   await next()
 })
+
+/**
+ * Rejects authenticated users whose role is not in `roles` with 403. Must run
+ * after `authMiddleware`, which populates `c.get('user')`.
+ */
+export function requireRole(...roles: UserRole[]) {
+  return createMiddleware<AppEnv>(async (c, next) => {
+    const { role } = c.get('user')
+
+    if (!roles.includes(role)) {
+      return c.json({ message: 'Forbidden' }, 403)
+    }
+
+    await next()
+  })
+}

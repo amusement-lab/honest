@@ -17,6 +17,7 @@ This template mimics NestJS's **folder structure** and **separation of concerns*
 - Zod request/response validation through `@hono/zod-openapi`
 - Route utility (`CreateRouteUtil`) for standardized route definitions
 - Authentication module: `POST /auth/register`, `POST /auth/login`, `GET /auth/me` with JWT bearer tokens
+- Role-based authorization (`admin` / `user`): JWT carries the role, `requireRole` guards routes, and `/user` CRUD is admin-only
 - Peppered PBKDF2-SHA256 passwords via Web Crypto and case-insensitive, normalized emails
 - Note module (full CRUD), scoped to the authenticated user
 - Production build with `tsdown`, env-based `PORT`, deploy-time migrations, and graceful shutdown
@@ -26,7 +27,6 @@ This template mimics NestJS's **folder structure** and **separation of concerns*
 
 - Dependency Injection / IoC container
 - Decorator-based routing (`@Get`, `@Post`, `@Controller`, `@Injectable`)
-- Guards (authentication, role-based access)
 - Interceptors (logging, response transformation)
 - Exception filters (per-controller error handling)
 
@@ -63,6 +63,7 @@ DATABASE_URL=./db/data/sqlite.db
 PORT=3000
 JWT_SECRET=change-me-to-a-long-random-secret
 JWT_EXPIRES_IN=7d
+PEPPER=change-me-to-a-long-random-secret
 ```
 
 Locally, `.env` is the source of app configuration; every value above is
@@ -113,7 +114,19 @@ This project uses `drizzle-orm` with `better-sqlite3` and `drizzle-kit` for sche
 
    Commit the new files in `drizzle/`. Tests rebuild their database by applying these migrations, so a schema change that was never generated will not reach them.
 
-3. **(Optional) Open Drizzle Studio UI:**
+3. **Create an admin account:**
+
+   Registration always creates a `user`. Register normally, then promote that
+   email:
+
+   ```bash
+   pnpm run db:promote admin@example.com
+   ```
+
+   The next login issues a token with the `admin` role, which is the only role
+   allowed to use `/user`.
+
+4. **(Optional) Open Drizzle Studio UI:**
    ```bash
    pnpm run db:studio
    ```
@@ -161,6 +174,7 @@ DATABASE_URL=/var/lib/honest/honest.sqlite
 PORT=3000
 JWT_SECRET=<strong-random-secret>
 JWT_EXPIRES_IN=7d
+PEPPER=<strong-random-secret>
 ```
 
 There is no `HOST` setting: Node listens on all interfaces, which is what
@@ -208,3 +222,6 @@ curl http://localhost:3000/auth/me \
 
 All `/note/*` routes require that header. Each user only sees and manages their
 own notes; `userId` is taken from the token and cannot be set by the client.
+
+All `/user/*` routes require the same header plus the `admin` role. Regular
+users receive `403`, unauthenticated requests receive `401`.

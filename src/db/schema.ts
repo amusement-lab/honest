@@ -1,6 +1,7 @@
 import { sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core';
 
 import { NOTE_STATUSES } from '../modules/note/note.entity.ts';
+import { USER_ROLES } from '../modules/user/user.entity.ts';
 
 export const users = sqliteTable('users', {
   id: text('id')
@@ -9,6 +10,7 @@ export const users = sqliteTable('users', {
   username: text('username', { length: 100 }).notNull(),
   email: text('email', { length: 255 }).notNull().unique(),
   password: text('password', { length: 255 }).notNull(),
+  role: text('role', { enum: [...USER_ROLES] }).notNull().default('user'),
 });
 
 export const notes = sqliteTable(

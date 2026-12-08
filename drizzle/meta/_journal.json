@@ -15,6 +15,13 @@
       "when": 1796241025772,
       "tag": "0001_green_cable",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796700571332,
+      "tag": "0002_overconfident_next_avengers",
+      "breakpoints": true
     }
   ]
 }
