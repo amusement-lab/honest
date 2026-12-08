@@ -1,4 +1,4 @@
-import { bytesToHex, hexToBytes, randomBytes } from '@noble/hashes/utils.js'
+import { timingSafeEqual } from 'node:crypto'
 
 import { getEnv } from '../env.ts'
 
@@ -6,27 +6,35 @@ const SALT_BYTES = 16
 const KEY_BYTES = 32
 
 /**
- * Tuned for the Cloudflare Workers free plan CPU budget. This is below OWASP's
+ * Kept low for the Cloudflare Workers CPU budget. This is well below OWASP's
  * current recommendation (600,000), so pair it with rate limiting and MFA.
  */
-const PBKDF2_ITERATIONS = 100_000
+const PBKDF2_ITERATIONS = 10_000
 const PBKDF2_HASH = 'SHA-256'
 const ALGORITHM = 'pbkdf2-sha256'
 
-/** Reject absurd iteration counts from a tampered stored hash. */
-const PBKDF2_MAX_ITERATIONS = 2_000_000
+/** Highest count ever issued, so older hashes still verify. Reject anything above. */
+const PBKDF2_MAX_ITERATIONS = 600_000
 
-/** Stored in each hash so the pepper can be rotated later. */
+/**
+ * Recorded in each hash so a future pepper rotation can tell which pepper
+ * produced it. `verifyHash` currently accepts only this version.
+ */
 const PEPPER_VERSION = '1'
 
-function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
-  if (a.length !== b.length) return false
+const encoder = new TextEncoder()
 
-  let diff = 0
-  for (let i = 0; i < a.length; i++) {
-    diff |= a[i] ^ b[i]
-  }
-  return diff === 0
+function randomBytes(length: number): Uint8Array {
+  return crypto.getRandomValues(new Uint8Array(length))
+}
+
+/** JS-standard hex codec (Node 25+ / V8 14); Web Crypto has no hex helpers. */
+function bytesToHex(bytes: Uint8Array): string {
+  return bytes.toHex()
+}
+
+function hexToBytes(hex: string): Uint8Array {
+  return Uint8Array.fromHex(hex)
 }
 
 /**
@@ -36,17 +44,13 @@ function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
 async function applyPepper(value: string, pepper: string): Promise<Uint8Array> {
   const key = await crypto.subtle.importKey(
     'raw',
-    new TextEncoder().encode(pepper) as BufferSource,
+    encoder.encode(pepper) as BufferSource,
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['sign'],
   )
 
-  const signature = await crypto.subtle.sign(
-    'HMAC',
-    key,
-    new TextEncoder().encode(value) as BufferSource,
-  )
+  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(value) as BufferSource)
 
   return new Uint8Array(signature)
 }
@@ -77,7 +81,7 @@ async function deriveKey(
 /**
  * Hashes a value using PBKDF2-HMAC-SHA256 from Web Crypto, with the value
  * peppered first. Returns a self-describing string:
- * `pbkdf2-sha256$i=100000$pv=1$<saltHex>$<derivedKeyHex>`
+ * `pbkdf2-sha256$i=10000$pv=1$<saltHex>$<derivedKeyHex>`
  */
 export async function createHash(value: string): Promise<string> {
   const { PEPPER } = getEnv()
@@ -112,10 +116,10 @@ export async function verifyHash(value: string, storedHash: string): Promise<boo
   try {
     const salt = hexToBytes(saltHexString)
     const expectedKey = hexToBytes(derivedKeyHexString)
-    if (expectedKey.length < 4) return false
+    if (expectedKey.length !== KEY_BYTES) return false
 
     const peppered = await applyPepper(value, PEPPER)
-    const derivedKey = await deriveKey(peppered, salt, iterations, expectedKey.length)
+    const derivedKey = await deriveKey(peppered, salt, iterations, KEY_BYTES)
     return timingSafeEqual(derivedKey, expectedKey)
   } catch {
     return false
