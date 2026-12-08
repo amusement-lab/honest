@@ -10,7 +10,7 @@ Authentication existed, but every account had the same capabilities: there was n
 
 1. **Role model & authorization**: added a `role` column (`admin` / `user`, default `user`), included the role in the JWT payload, and added `requireRole(...roles)` next to `authMiddleware`. Public registration always creates a `user`; clients cannot self-assign `admin`.
 2. **Admin-only user module**: restored `/user` CRUD (`GET /`, `POST /`, `GET /{id}`, `PUT /{id}`, `DELETE /{id}`), protected by `authMiddleware` + `requireRole('admin')`. Passwords are hashed on create/update and never returned.
-3. **Admin bootstrap**: added `pnpm db:seed` to create an admin from `ADMIN_EMAIL` / `ADMIN_USERNAME` / `ADMIN_PASSWORD`.
+3. **Admin bootstrap**: added a simple `pnpm db:seed` that creates `admin@example.com` with the `admin` role (or ensures an existing account with that email has the role).
 4. **Note status vocabulary**: `NOTE_STATUSES = ['todo', 'done', 'pending']` is the single source of truth for the Zod schema, DB column, and API docs.
 5. **Environment config**: all runtime variables (`PORT`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `PEPPER`) are read and validated in `src/env.ts`.
 6. **Password hashing**: replaced `@noble/hashes` Scrypt with peppered PBKDF2-SHA256 through Web Crypto. Hashes are self-describing (`pbkdf2-sha256$i=…$pv=1$salt$key`), verified with `timingSafeEqual`, and support the native `Uint8Array` hex helpers, which requires Node 26+.

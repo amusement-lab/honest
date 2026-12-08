@@ -120,10 +120,9 @@ This project uses `drizzle-orm` with `better-sqlite3` and `drizzle-kit` for sche
    pnpm run db:seed
    ```
 
-   The seeder reads optional `ADMIN_EMAIL` (default `admin@example.com`),
-   `ADMIN_USERNAME` (default `admin`), and `ADMIN_PASSWORD` (generated and
-   printed once if omitted). If the email already exists, its role is set to
-   `admin`; its password is not changed.
+   Creates `admin@example.com` / `admin12345` with the `admin` role (or makes
+   that email an admin if it already exists). Change the constants in
+   `src/db/seed.ts` before using this outside local development.
 
    The next login issues a token with the `admin` role, which is the only role
    allowed to use `/user`.
