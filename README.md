@@ -114,13 +114,21 @@ This project uses `drizzle-orm` with `better-sqlite3` and `drizzle-kit` for sche
 
    Commit the new files in `drizzle/`. Tests rebuild their database by applying these migrations, so a schema change that was never generated will not reach them.
 
-3. **Create an admin account:**
-
-   Registration always creates a `user`. Register normally, then promote that
-   email:
+3. **Seed an admin account:**
 
    ```bash
-   pnpm run db:promote admin@example.com
+   pnpm run db:seed
+   ```
+
+   The seeder reads optional `ADMIN_EMAIL` (default `admin@example.com`),
+   `ADMIN_USERNAME` (default `admin`), and `ADMIN_PASSWORD` (generated and
+   printed once if omitted). If the email already exists, it is only promoted to
+   `admin`; its password is not changed.
+
+   To promote an existing account instead:
+
+   ```bash
+   pnpm run db:promote user@example.com
    ```
 
    The next login issues a token with the `admin` role, which is the only role

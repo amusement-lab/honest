@@ -11,6 +11,7 @@
     "ncu": "ncu",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:seed": "tsx src/db/seed.ts",
     "db:promote": "tsx src/db/promote.ts",
     "db:studio": "drizzle-kit studio"
   },
