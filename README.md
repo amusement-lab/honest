@@ -120,8 +120,8 @@ This project uses `drizzle-orm` with `better-sqlite3` and `drizzle-kit` for sche
    pnpm run db:seed
    ```
 
-   Creates `admin@example.com` / `admin12345` with the `admin` role (or makes
-   that email an admin if it already exists). Change the constants in
+   Creates `admin@example.com` / `admin12345` with the `admin` role. Run it
+   once during initial setup, after migrations. Change the constants in
    `src/db/seed.ts` before using this outside local development.
 
    The next login issues a token with the `admin` role, which is the only role
