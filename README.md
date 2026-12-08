@@ -32,7 +32,7 @@ This template mimics NestJS's **folder structure** and **separation of concerns*
 
 ### Tech Stack
 
-- `nodejs` >= `22.0.0` (served by `@hono/node-server`)
+- `nodejs` >= `26.0.0` (served by `@hono/node-server`)
 - `pnpm` >= `10.0.0`
 - `hono` >= `4.13.18`
 - `zod` >= `4.6.7`

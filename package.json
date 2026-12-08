@@ -14,7 +14,7 @@
     "db:studio": "drizzle-kit studio"
   },
   "engines": {
-    "node": ">=22.0.0",
+    "node": ">=26.0.0",
     "pnpm": ">=10.0.0"
   },
   "packageManager": "pnpm@12.18.0",
