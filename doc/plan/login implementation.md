@@ -10,7 +10,7 @@
 > - ✅ Notes are linked to `userId` and scoped to their owner
 > - ✅ OpenAPI `BearerAuth`, 401/403 middleware responses, normalized emails, hashed passwords
 > - ❌ Admins do **not** get access to every user's notes (owner-scoped for all)
-> - ❌ No demo dataset; `pnpm db:seed` creates the first admin (or `pnpm db:promote <email>` promotes an existing account)
+> - ❌ No demo dataset; `pnpm db:seed` creates the first admin
 > - ⚠️ Password hashing now uses Web Crypto PBKDF2-SHA256 + pepper, not `@noble/hashes`
 >
 > The checklists below are the original design record and are intentionally not

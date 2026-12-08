@@ -41,7 +41,7 @@ async function seedAdmin() {
   if (existing) {
     if (existing.role !== 'admin') {
       await db.update(users).set({ role: 'admin' }).where(eq(users.id, existing.id))
-      console.log(`Promoted existing user ${email} to admin.`)
+      console.log(`Existing user ${email} is now an admin.`)
     } else {
       console.log(`Admin ${email} already exists; nothing to do.`)
     }

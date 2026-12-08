@@ -76,8 +76,9 @@ export async function loginTestUser(email: string, password = 'secret123') {
 }
 
 /**
- * Registers a user, promotes it directly in the database (there is no public
- * way to become an admin), then logs in again so the token carries the role.
+ * Registers a user, sets its role to admin directly in the database (there is
+ * no public way to become an admin), then logs in again so the token carries
+ * the role.
  */
 export async function createTestAdmin(overrides: Record<string, unknown> = {}) {
   const registered = await createTestUser(overrides);

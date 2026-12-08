@@ -122,14 +122,8 @@ This project uses `drizzle-orm` with `better-sqlite3` and `drizzle-kit` for sche
 
    The seeder reads optional `ADMIN_EMAIL` (default `admin@example.com`),
    `ADMIN_USERNAME` (default `admin`), and `ADMIN_PASSWORD` (generated and
-   printed once if omitted). If the email already exists, it is only promoted to
+   printed once if omitted). If the email already exists, its role is set to
    `admin`; its password is not changed.
-
-   To promote an existing account instead:
-
-   ```bash
-   pnpm run db:promote user@example.com
-   ```
 
    The next login issues a token with the `admin` role, which is the only role
    allowed to use `/user`.
