@@ -5,6 +5,7 @@ import { db } from '../../db/index.ts'
 import { notes } from '../../db/schema.ts'
 import {
   app,
+  createTestAdmin,
   createTestUser,
   jsonRequest,
   rawRequest,
@@ -63,6 +64,22 @@ describe('authentication', () => {
     const res = await jsonRequest('GET', '/note', undefined, {
       Authorization: 'Bearer not-a-token',
     })
+    expect(res.status).toBe(401)
+  })
+
+  it('should reject a deleted user token immediately', async () => {
+    const admin = await createTestAdmin()
+    const victim = await createTestUser({ email: 'victim@example.com' })
+
+    const deleted = await jsonRequest(
+      'DELETE',
+      `/user/${victim.body.user.id}`,
+      undefined,
+      admin.headers,
+    )
+    expect(deleted.status).toBe(200)
+
+    const res = await jsonRequest('GET', '/note', undefined, victim.headers)
     expect(res.status).toBe(401)
   })
 

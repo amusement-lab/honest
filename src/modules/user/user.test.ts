@@ -59,6 +59,26 @@ describe('user module authorization', () => {
     expect(body[0]).toMatchObject({ role: 'admin' })
     expect(body[0]).not.toHaveProperty('password')
   })
+
+  it('should reject a deleted admin token immediately', async () => {
+    const { headers, body } = await createTestAdmin()
+
+    const deleted = await jsonRequest('DELETE', `/user/${body.user.id}`, undefined, headers)
+    expect(deleted.status).toBe(200)
+
+    const res = await jsonRequest('GET', '/user', undefined, headers)
+    expect(res.status).toBe(401)
+  })
+
+  it('should use the current database role instead of the token role', async () => {
+    const { headers, body } = await createTestAdmin()
+
+    const demoted = await jsonRequest('PUT', `/user/${body.user.id}`, { role: 'user' }, headers)
+    expect(demoted.status).toBe(200)
+
+    const res = await jsonRequest('GET', '/user', undefined, headers)
+    expect(res.status).toBe(403)
+  })
 })
 
 describe('POST /user', () => {
