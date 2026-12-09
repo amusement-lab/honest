@@ -20,7 +20,7 @@ describe('OpenAPI docs', () => {
     const doc = await res.json() as { openapi: string; info: { title: string }; paths: Record<string, unknown> }
 
     expect(doc.openapi).toBe('3.0.0')
-    expect(doc.info.title).toBe('My API')
+    expect(doc.info.title).toBe('honest')
     expect(Object.keys(doc.paths)).toEqual(
       expect.arrayContaining([
         '/',
