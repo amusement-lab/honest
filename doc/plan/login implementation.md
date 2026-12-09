@@ -2,9 +2,25 @@
 
 ---
 
+> **Implementation status (2026-12-08): implemented in a scoped form.**
+>
+> - ✅ Public `POST /auth/register`, `POST /auth/login`, protected `GET /auth/me`
+> - ✅ `admin` / `user` role model; JWT carries the role; `requireRole` guard
+> - ✅ Admin-only `/user` CRUD (list, create, read, update, delete)
+> - ✅ Notes are linked to `userId` and scoped to their owner
+> - ✅ OpenAPI `BearerAuth`, 401/403 middleware responses, normalized emails, hashed passwords
+> - ❌ Admins do **not** get access to every user's notes (owner-scoped for all)
+> - ❌ No demo dataset; `pnpm db:seed` creates the first admin
+> - ⚠️ Password hashing now uses Web Crypto PBKDF2-SHA256 + pepper, not `@noble/hashes`
+>
+> The checklists below are the original design record and are intentionally not
+> maintained as a live task list.
+
+---
+
 ## Scope
 
-Design and implement role-based authentication and authorization using Hono's native JWT capabilities (`hono/jwt`) and `@noble/hashes`:
+Design and implement role-based authentication and authorization using Hono's native JWT capabilities (`hono/jwt`) and password hashing:
 
 - **Two Authorization Levels:** `admin` and `user`.
 - **Public Gateway:** Unauthenticated `POST /auth/register` and `POST /auth/login` endpoints as public entry points.

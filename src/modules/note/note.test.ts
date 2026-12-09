@@ -5,6 +5,7 @@ import { db } from '../../db/index.ts'
 import { notes } from '../../db/schema.ts'
 import {
   app,
+  createTestAdmin,
   createTestUser,
   jsonRequest,
   rawRequest,
@@ -29,7 +30,6 @@ function notePayload(overrides: Record<string, unknown> = {}) {
     unit: 'pcs',
     price: 1000,
     category: 'Test',
-    totalPrice: 10_000,
     ...overrides,
   }
 }
@@ -63,6 +63,22 @@ describe('authentication', () => {
     const res = await jsonRequest('GET', '/note', undefined, {
       Authorization: 'Bearer not-a-token',
     })
+    expect(res.status).toBe(401)
+  })
+
+  it('should reject a deleted user token immediately', async () => {
+    const admin = await createTestAdmin()
+    const victim = await createTestUser({ email: 'victim@example.com' })
+
+    const deleted = await jsonRequest(
+      'DELETE',
+      `/user/${victim.body.user.id}`,
+      undefined,
+      admin.headers,
+    )
+    expect(deleted.status).toBe(200)
+
+    const res = await jsonRequest('GET', '/note', undefined, victim.headers)
     expect(res.status).toBe(401)
   })
 
@@ -115,14 +131,43 @@ describe('POST /note', () => {
       status: 'pending',
     })
     expect(body.id).toMatch(/^[0-9a-f-]{36}$/)
-    expect(typeof body.amount).toBe('number')
-    expect(typeof body.price).toBe('number')
-    expect(typeof body.totalPrice).toBe('number')
+    expect(body.amount).toBe(10)
+    expect(body.price).toBe(1000)
+    expect(body.totalPrice).toBe(10_000)
   })
 
   it('should ignore a client-supplied status and force pending', async () => {
     const { body } = await createNote({ status: 'done' })
     expect(body.status).toBe('pending')
+  })
+
+  it('should ignore a client-supplied totalPrice and calculate it', async () => {
+    const { body } = await createNote({ totalPrice: 1 })
+
+    expect(body.totalPrice).toBe(10_000)
+
+    const [row] = await db.select().from(notes).where(eq(notes.id, body.id))
+    expect(row.totalPrice).toBe(10_000)
+  })
+
+  it('should return 400 when amount is not an integer', async () => {
+    const { res } = await createNote({ amount: 1.5 })
+    expect(res.status).toBe(400)
+  })
+
+  it('should return 400 when price is not an integer', async () => {
+    const { res } = await createNote({ price: 1000.5 })
+    expect(res.status).toBe(400)
+  })
+
+  it('should return 400 when amount * price exceeds the safe integer range', async () => {
+    const res = await request('POST', '/note', notePayload({
+      amount: Number.MAX_SAFE_INTEGER,
+      price: 2,
+    }))
+
+    expect(res.status).toBe(400)
+    expect((await readJson<ErrorBody>(res)).message).toContain('too large')
   })
 
   it('should return 400 when a required field is missing', async () => {
@@ -250,13 +295,37 @@ describe('PUT /note/{id}', () => {
     expect(res.status).toBe(400)
   })
 
-  it('should persist the update in the database', async () => {
+  it('should persist the update and recalculate totalPrice in the database', async () => {
     const { body: created } = await createNote()
 
     await request('PUT', `/note/${created.id}`, { amount: 42 })
 
     const [row] = await db.select().from(notes).where(eq(notes.id, created.id))
     expect(row.amount).toBe(42)
+    expect(row.totalPrice).toBe(42_000)
+  })
+
+  it('should recalculate totalPrice when only price changes', async () => {
+    const { body: created } = await createNote()
+
+    const res = await request('PUT', `/note/${created.id}`, { price: 500 })
+    const body = await readJson<Note>(res)
+
+    expect(res.status).toBe(200)
+    expect(body.totalPrice).toBe(5_000)
+  })
+
+  it('should ignore a client-supplied totalPrice on update', async () => {
+    const { body: created } = await createNote()
+
+    const res = await request('PUT', `/note/${created.id}`, {
+      amount: 2,
+      totalPrice: 1,
+    })
+    const body = await readJson<Note>(res)
+
+    expect(res.status).toBe(200)
+    expect(body.totalPrice).toBe(2_000)
   })
 
   it('should return 404 when the note does not exist', async () => {

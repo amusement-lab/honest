@@ -6,10 +6,10 @@ const SALT_BYTES = 16
 const KEY_BYTES = 32
 
 /**
- * Kept low for the Cloudflare Workers CPU budget. This is well below OWASP's
- * current recommendation (600,000), so pair it with rate limiting and MFA.
+ * Matches OWASP's current PBKDF2-HMAC-SHA256 recommendation. Existing hashes
+ * embed their own iteration count, so raising this only affects new hashes.
  */
-const PBKDF2_ITERATIONS = 10_000
+const PBKDF2_ITERATIONS = 600_000
 const PBKDF2_HASH = 'SHA-256'
 const ALGORITHM = 'pbkdf2-sha256'
 

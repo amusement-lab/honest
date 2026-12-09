@@ -1,5 +1,37 @@
 # History
 
+## 2026-12-08 — Roles, Env Config Consolidation, and PBKDF2 Hashing
+
+### Context & Motivation
+
+Authentication existed, but every account had the same capabilities: there was no `admin`/`user` distinction, no admin-only user management, and no way to guard a route by role. Several smaller inconsistencies had also accumulated: note statuses were plain strings without a single vocabulary, environment variables were read from multiple places, and password hashing still depended on `@noble/hashes` instead of the runtime's Web Crypto implementation. The refactor plan also still carried a redundant email pre-check that the database UNIQUE constraint already made unnecessary.
+
+### Solution
+
+1. **Role model & authorization**: added a `role` column (`admin` / `user`, default `user`), included the role in the JWT payload, and added `requireRole(...roles)` next to `authMiddleware`. Public registration always creates a `user`; clients cannot self-assign `admin`.
+2. **Admin-only user module**: restored `/user` CRUD (`GET /`, `POST /`, `GET /{id}`, `PUT /{id}`, `DELETE /{id}`), protected by `authMiddleware` + `requireRole('admin')`. Passwords are hashed on create/update and never returned.
+3. **Admin bootstrap**: added a simple one-time `pnpm db:seed` that creates `admin@example.com` with the `admin` role.
+4. **Note status vocabulary**: `NOTE_STATUSES = ['todo', 'done', 'pending']` is the single source of truth for the Zod schema, DB column, and API docs.
+5. **Environment config**: all runtime variables (`PORT`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `PEPPER`) are read and validated in `src/env.ts`.
+6. **Password hashing**: replaced `@noble/hashes` Scrypt with peppered PBKDF2-SHA256 through Web Crypto. Hashes are self-describing (`pbkdf2-sha256$i=…$pv=1$salt$key`), verified with `timingSafeEqual`, and support the native `Uint8Array` hex helpers, which requires Node 26+.
+7. **Build & cleanup**: aligned the `tsdown` target with the Node 26 engine requirement, removed the duplicate-email pre-check (UNIQUE constraint plus `try/catch` is the source of truth), and refreshed the README and plan documents.
+
+### Files Changed
+
+- `src/db/schema.ts`, `drizzle/0002_overconfident_next_avengers.sql` — add `users.role`
+- `src/modules/user/user.entity.ts`, `user.service.ts`, `user.controller.ts`, `user.test.ts` — role schemas, admin CRUD, tests
+- `src/middleware/auth.middleware.ts` — `requireRole`, role-aware context
+- `src/utils/jwt.util.ts` — role claim
+- `src/modules/auth/auth.entity.ts`, `auth.service.ts`, `auth.test.ts` — shared email schema, role in responses/tokens
+- `src/db/seed.ts`, `package.json` — `db:seed` admin bootstrap script
+- `src/modules/note/note.entity.ts`, `src/db/schema.ts` — status vocabulary
+- `src/env.ts`, `src/utils/jwt.util.ts`, `src/db/index.ts`, `src/index.ts` — centralized env access
+- `src/utils/hash.util.ts`, `hash.util.test.ts` — PBKDF2 + pepper migration
+- `tsdown.config.ts` — `node26` target
+- `README.md`, `doc/plan/refactor the code 2.md`, `doc/plan/login implementation.md` — current status
+
+---
+
 ## 2026-11-13 — Test Infrastructure Refactor & HTTP Integration Tests (`test` branch)
 
 ### Context & Motivation

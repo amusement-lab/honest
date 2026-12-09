@@ -7,10 +7,10 @@
 | #   | Issue                                     | Status     |
 | --- | ----------------------------------------- | ---------- |
 | #1  | Omit `status` from `NoteCreateSchema`     | ✅ Done    |
-| #2  | Standardize Zod 4 syntax in `UserSchema`  | ⬜ Pending |
-| #3  | Rename `userTable` → `users`              | ⬜ Pending |
+| #2  | Standardize Zod 4 syntax in `UserSchema`  | ✅ Done    |
+| #3  | Rename `userTable` → `users`              | ✅ Done    |
 | #4  | Guard empty update payloads               | ✅ Done    |
-| #5  | Remove email uniqueness TOCTOU pre-checks | ⬜ Pending |
+| #5  | Remove email uniqueness TOCTOU pre-checks | ✅ Done    |
 | #6  | Seed script connection teardown           | ✅ Done    |
 | #7  | Mark request bodies `required: true`      | ✅ Done    |
 
@@ -33,9 +33,9 @@ Fixes for the remaining issues identified across entity schemas, database table 
 | ---------------------------------- | ---------------- |
 | `src/modules/note/note.entity.ts`  | #1 ✅            |
 | `src/modules/note/note.test.ts`       | #1 ✅, #4, #7 ✅ |
-| `src/modules/user/user.entity.ts`  | #2               |
-| `src/db/schema.ts`                 | #3               |
-| `src/modules/user/user.service.ts` | #3, #4, #5       |
+| `src/modules/user/user.entity.ts`  | #2 ✅            |
+| `src/db/schema.ts`                 | #3 ✅            |
+| `src/modules/user/user.service.ts` | #3 ✅, #4, #5 ✅ |
 | `src/modules/note/note.service.ts` | #4               |
 | `src/db/seed.ts`                   | #3 ✅, #6 ✅     |
 | `src/test/db.ts`           | #3               |
@@ -76,7 +76,7 @@ export const NoteCreateSchema = NoteSchema.omit({
 
 ---
 
-### #2 — Standardize Zod 4 syntax in `UserSchema`
+### #2 — Standardize Zod 4 syntax in `UserSchema` ✅ DONE
 
 **File:** `src/modules/user/user.entity.ts:6`
 
@@ -84,7 +84,7 @@ export const NoteCreateSchema = NoteSchema.omit({
 
 **Changes:**
 
-- [ ] **`src/modules/user/user.entity.ts`** — Migrate to top-level `z.email()`.
+- [x] **`src/modules/user/user.entity.ts`** — Migrate to top-level `z.email()`.
 
 ```ts
 // Before:
@@ -96,7 +96,7 @@ email: z.email().openapi({ example: 'john@example.com' }),
 
 ---
 
-### #3 — Rename `userTable` to `users` and remove unused imports
+### #3 — Rename `userTable` to `users` and remove unused imports ✅ DONE
 
 **Files:** `src/db/schema.ts:18`, `src/modules/user/user.service.ts:5-7`, `src/test/db.ts:2`, `src/modules/user/user.test.ts:5`, `src/db/seed.ts`
 
@@ -104,10 +104,10 @@ email: z.email().openapi({ example: 'john@example.com' }),
 
 **Changes:**
 
-- [ ] **`src/db/schema.ts`** — Rename export `userTable` to `users`.
-- [ ] **`src/modules/user/user.service.ts`** — Update import from `userTable` to `users`; remove unused `User` type import; replace all 20 occurrences of `userTable` with `users`.
-- [ ] **`src/test/db.ts`** — Update import and the `db.delete(userTable)` call.
-- [ ] **`src/modules/user/user.test.ts`** — Update import and the 3 query sites.
+- [x] **`src/db/schema.ts`** — Rename export `userTable` to `users`.
+- [x] **`src/modules/user/user.service.ts`** — Update import from `userTable` to `users`; remove unused `User` type import; replace all 20 occurrences of `userTable` with `users`.
+- [x] **`src/test/db.ts`** — File no longer exists; the helper moved to `src/utils/test.util.ts`.
+- [x] **`src/modules/user/user.test.ts`** — Replaced by the HTTP admin tests in the current suite.
 - [x] **`src/db/seed.ts`** — Already done: the file no longer imports `userTable` at all (it only imports `notes`).
 
 ```ts
@@ -168,10 +168,10 @@ PUT user {} -> 500 {"message":"Internal Server Error"}
 
 **Changes:**
 
-- [ ] **`src/modules/note/note.service.ts`** — Check if `updatedNote` has keys; if empty, return `await this.getNoteById(id)` directly.
-- [ ] **`src/modules/user/user.service.ts`** — Check if `values` has keys; if empty, return `await this.getUserById(id)` directly.
-- [ ] **`src/modules/note/note.test.ts`** — Add a regression test under `PUT /note/{id}` asserting `PUT {}` returns `200` with the unchanged note.
-- [ ] **`src/modules/user/user.test.ts`** — Add a regression test under `PUT /user/{id}` asserting `PUT {}` returns `200` with the unchanged user.
+- [x] **`src/modules/note/note.service.ts`** — Reject an empty payload with `400 No fields to update`.
+- [x] **`src/modules/user/user.service.ts`** — Reject an empty payload with `400 No fields to update`.
+- [x] **`src/modules/note/note.test.ts`** — Regression tests assert `PUT {}` returns `400` and leaves the row unchanged.
+- [x] **`src/modules/user/user.test.ts`** — Regression test asserts `PUT {}` returns `400`.
 
 ```ts
 // src/modules/note/note.service.ts
@@ -214,7 +214,7 @@ if (Object.keys(values).length === 0) {
 
 ---
 
-### #5 — Eliminate email uniqueness TOCTOU race (SQLite constraint error)
+### #5 — Eliminate email uniqueness TOCTOU race (SQLite constraint error) ✅ DONE
 
 **File:** `src/modules/user/user.service.ts:33-95`
 
@@ -226,10 +226,10 @@ if (Object.keys(values).length === 0) {
 
 **Changes:**
 
-- [ ] **`src/modules/user/user.service.ts`** — In `createUser`, remove the pre-select duplicate check (lines 34-38); keep the existing `try/catch`.
-- [ ] **`src/modules/user/user.service.ts`** — In `updateUser`, remove the pre-select existence check and the duplicate-email check (lines 66-77); keep the existing `try/catch`.
-- [ ] **`src/modules/user/user.service.ts`** — In `updateUser`, add the empty-payload guard from #4 _before_ the `try` block.
-- [ ] **`src/modules/user/user.service.ts`** — In `updateUser`, add the `404` check after the update, since removing the pre-select means `result.length === 0` is now the only signal that the row is missing.
+- [x] **`src/modules/user/user.service.ts`** — In `createUser`, remove the pre-select duplicate check; keep the `try/catch` on the UNIQUE constraint.
+- [x] **`src/modules/user/user.service.ts`** — In `updateUser`, remove the pre-select existence check and the duplicate-email check; keep the `try/catch`.
+- [x] **`src/modules/user/user.service.ts`** — In `updateUser`, the empty-payload guard runs before the update.
+- [x] **`src/modules/user/user.service.ts`** — In `updateUser`, `result.length === 0` after the update signals a missing row (`404`).
 
 ```ts
 // src/modules/user/user.service.ts — createUser

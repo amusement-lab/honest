@@ -38,6 +38,20 @@ describe('POST /auth/register', () => {
     expect(body.user).toMatchObject({ username: 'johndoe', email: 'john@example.com' })
     expect(body.user.id).toMatch(/^[0-9a-f-]{36}$/)
     expect(body.user).not.toHaveProperty('password')
+    expect(body.user.role).toBe('user')
+  })
+
+  it('should always assign the user role and ignore a client-supplied role', async () => {
+    const res = await jsonRequest('POST', '/auth/register', {
+      ...credentials,
+      role: 'admin',
+    })
+    const body = await readJson<AuthResponse>(res)
+
+    const [row] = await db.select().from(users).where(eq(users.id, body.user.id))
+
+    expect(body.user.role).toBe('user')
+    expect(row.role).toBe('user')
   })
 
   it('should store the password hashed and normalized email', async () => {
@@ -122,7 +136,7 @@ describe('POST /auth/login', () => {
 
     expect(res.status).toBe(200)
     expect(body.token).toEqual(expect.any(String))
-    expect(body.user).toMatchObject({ username: 'johndoe', email: 'john@example.com' })
+    expect(body.user).toMatchObject({ username: 'johndoe', email: 'john@example.com', role: 'user' })
     expect(body.user).not.toHaveProperty('password')
   })
 
