@@ -41,6 +41,32 @@ describe('OpenAPI docs', () => {
   })
 })
 
+describe('Request body limit', () => {
+  it('should reject a JSON body larger than 100 KB with 413', async () => {
+    const body = JSON.stringify({ payload: 'x'.repeat(101 * 1024) })
+
+    const res = await app.request('/note', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+    })
+
+    expect(res.status).toBe(413)
+    await expect(res.json()).resolves.toEqual({ message: 'Payload too large' })
+  })
+
+  it('should let a normal-sized body reach the route', async () => {
+    const res = await app.request('/note', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ vendor: 'Test' }),
+    })
+
+    // The body is small, so it passes the limit and hits auth instead.
+    expect(res.status).toBe(401)
+  })
+})
+
 describe('Unknown routes', () => {
   it('should return 404 for an unregistered path', async () => {
     const res = await app.request('/does-not-exist')
