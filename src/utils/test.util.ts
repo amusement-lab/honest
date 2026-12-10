@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 
 import app from '../modules/app.module.ts';
-import { db } from '../db/index.ts';
+import { db } from '../db/connection.ts';
 import { getEnv } from '../env.ts';
 import { notes, users } from '../db/schema.ts';
 import type { AuthResponse } from '../modules/auth/auth.entity.ts';

@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { describe, it, expect, beforeEach } from 'vitest'
 
-import { db } from '../../db/index.ts'
+import { db } from '../../db/connection.ts'
 import { users } from '../../db/schema.ts'
 import { verifyHash } from '../../utils/hash.util.ts'
 import {

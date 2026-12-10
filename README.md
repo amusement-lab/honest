@@ -65,7 +65,7 @@ cp .env.example .env
 Contents of `.env`:
 
 ```env
-DATABASE_URL=./db/data/sqlite.db
+DATABASE_URL=./storage/data/sqlite.db
 PORT=3000
 JWT_SECRET=change-me-to-a-long-random-secret
 JWT_EXPIRES_IN=7d
@@ -79,7 +79,7 @@ optional: variables injected by the platform or systemd are already in
 publicly expose `.env`.
 
 Tests use `.env.test`, which is ignored by Git and points at
-`./db/data/sqlite.test.db`. Create it once from the committed example:
+`./storage/data/sqlite.test.db`. Create it once from the committed example:
 
 ```bash
 cp .env.test.example .env.test
@@ -95,7 +95,7 @@ This project uses `drizzle-orm` with `better-sqlite3` and `drizzle-kit` for sche
 1. **Apply migrations before starting the app:**
 
    ```bash
-   mkdir -p db/data
+   mkdir -p storage/data
    pnpm run db:migrate
    ```
 
@@ -103,7 +103,7 @@ This project uses `drizzle-orm` with `better-sqlite3` and `drizzle-kit` for sche
    > on every deploy *before* `pnpm start`. If the schema is stale, the app still
    > starts; affected requests fail at runtime.
    >
-   > `db/data/` is gitignored, so create it on a fresh clone or deploy. The
+   > `storage/data/` is gitignored, so create it on a fresh clone or deploy. The
    > migration command runs from the project root and reads `drizzle/` through
    > `drizzle.config.ts`.
    >
@@ -143,10 +143,10 @@ This project uses `drizzle-orm` with `better-sqlite3` and `drizzle-kit` for sche
 There is no `db:push` script. To inject `schema.ts` straight into a throwaway database without creating migration files, run `drizzle-kit` directly:
 
 ```bash
-DATABASE_URL=./db/data/sqlite.test.db pnpm exec drizzle-kit push
+DATABASE_URL=./storage/data/sqlite.test.db pnpm exec drizzle-kit push
 ```
 
-This introspects the target database, diffs it against `schema.ts`, and executes the DDL immediately. It writes no migration files and no `__drizzle_migrations` history, so `db:migrate` will not know what it did. Point `DATABASE_URL` at a scratch database — never at `db/data/sqlite.db` — and use `--verbose` to inspect the SQL before it runs. Avoid `--force`, which auto-approves data-loss statements.
+This introspects the target database, diffs it against `schema.ts`, and executes the DDL immediately. It writes no migration files and no `__drizzle_migrations` history, so `db:migrate` will not know what it did. Point `DATABASE_URL` at a scratch database — never at `storage/data/sqlite.db` — and use `--verbose` to inspect the SQL before it runs. Avoid `--force`, which auto-approves data-loss statements.
 
 For more options, refer to the [Drizzle ORM SQLite Documentation](https://orm.drizzle.team/docs/get-started/sqlite-new).
 

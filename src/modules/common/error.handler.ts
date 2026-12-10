@@ -4,6 +4,34 @@ import type { OpenAPIHonoOptions } from '@hono/zod-openapi'
 
 import type { AppEnv } from '../../middleware/auth.middleware.ts'
 
+type CodedError = Error & { code?: string; cause?: unknown }
+
+/**
+ * Drizzle v1 wraps driver failures in `DrizzleQueryError`, so the SQLite error
+ * code and message live on the `cause` chain instead of the thrown error.
+ */
+function findSqliteError(error: unknown): CodedError | undefined {
+  const seen = new Set<unknown>()
+  let current = error
+
+  while (current instanceof Error && !seen.has(current)) {
+    seen.add(current)
+
+    const code = (current as CodedError).code
+
+    if (
+      (typeof code === 'string' && code.startsWith('SQLITE_')) ||
+      current.message.includes('constraint failed')
+    ) {
+      return current as CodedError
+    }
+
+    current = (current as CodedError).cause
+  }
+
+  return undefined
+}
+
 /**
  * Handles request-validation failures.
  * Passed to OpenAPIHono's `defaultHook` option.
@@ -27,22 +55,24 @@ export const handleError: ErrorHandler<AppEnv> = (err, c) => {
     return c.json({ message: err.message }, err.status);
   }
 
-  // SQLite constraint violations (thrown by better-sqlite3)
-  if (
-    err instanceof Error &&
-    ("code" in err || err.message.includes("UNIQUE constraint failed"))
-  ) {
-    const errorWithCode = err as Error & { code?: string };
+  // SQLite constraint violations (thrown by better-sqlite3 and wrapped by
+  // Drizzle v1 in a DrizzleQueryError).
+  const sqliteError = findSqliteError(err);
+  if (sqliteError) {
     if (
-      errorWithCode.code === "SQLITE_CONSTRAINT_UNIQUE" ||
-      errorWithCode.code === "SQLITE_CONSTRAINT_PRIMARYKEY" ||
-      err.message.includes("UNIQUE constraint failed")
+      sqliteError.code === "SQLITE_CONSTRAINT_UNIQUE" ||
+      sqliteError.code === "SQLITE_CONSTRAINT_PRIMARYKEY" ||
+      sqliteError.message.includes("UNIQUE constraint failed")
     ) {
-      return c.json({ message: "Resource already exists" }, 409);
+      const column = sqliteError.message.split(":").pop()?.trim().split(".").pop();
+      return c.json(
+        { message: column === "email" ? "Email already exists" : "Resource already exists" },
+        409
+      );
     }
     if (
-      errorWithCode.code === "SQLITE_CONSTRAINT_FOREIGNKEY" ||
-      err.message.includes("FOREIGN KEY constraint failed")
+      sqliteError.code === "SQLITE_CONSTRAINT_FOREIGNKEY" ||
+      sqliteError.message.includes("FOREIGN KEY constraint failed")
     ) {
       return c.json({ message: "Referenced resource not found" }, 400);
     }
