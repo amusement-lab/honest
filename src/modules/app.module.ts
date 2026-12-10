@@ -29,8 +29,8 @@ app.openAPIRegistry.registerComponent('securitySchemes', 'BearerAuth', {
 app.doc('/doc', {
   openapi: '3.0.0',
   info: {
-    version: '1.0.0',
-    title: 'My API',
+    version: '0.0.1',
+    title: 'honest',
   },
 })
 app.get('/doc-ui', swaggerUI({ url: '/doc' }))

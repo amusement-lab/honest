@@ -36,7 +36,10 @@ lerna-debug.log*
 *.db-journal
 *.db-wal
 *.db-shm
-db/data/
+
+# Runtime database directory (migrations live in /drizzle, not here).
+# The leading slash keeps src/db/ — application source — tracked.
+/db/
 
 # test artifacts
 coverage/

@@ -1,5 +1,6 @@
 {
-  "name": "hono-template",
+  "name": "honest",
+  "version": "0.0.1",
   "type": "module",
   "scripts": {
     "test": "vitest run",
