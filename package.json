@@ -1,6 +1,13 @@
 {
   "name": "honest",
   "version": "0.0.1",
+  "private": true,
+  "description": "Hono + Drizzle + SQLite starter template with a NestJS-style structure",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/amusement-lab/honest.git"
+  },
   "type": "module",
   "scripts": {
     "test": "vitest run",

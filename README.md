@@ -3,6 +3,23 @@
 I love NestJS and their workflow, but sadly, Cloudflare is not compatible with NestJS.
 This project is a template to mimic the NestJS workflow.
 
+<!-- scaffolder:remove-start -->
+### Using This Template
+
+The app itself is not published to npm. The npm package is the `create-honest`
+scaffolder, which copies this repository into a new project:
+
+```bash
+npm create honest@latest my-app
+# or
+pnpm create honest my-app
+```
+
+The scaffolder installs dependencies and prints the remaining setup steps
+(`.env`, migrations, seed, `dev`). Prefer GitHub? Use the **Use this template**
+button on this repository and run `pnpm install` yourself.
+<!-- scaffolder:remove-end -->
+
 ### Architecture
 
 This template mimics NestJS's **folder structure** and **separation of concerns** (controllers, services, entities) while staying lightweight and modular.
@@ -213,6 +230,33 @@ Plus either `.env` or injected environment variables. `drizzle/` is only needed
 for the migration step; it is not read by the running app. Use a persistent
 volume for the SQLite file, and build on the same OS/architecture as the server
 because `better-sqlite3` is a native module.
+
+<!-- scaffolder:remove-start -->
+#### Releasing the scaffolder
+
+`packages/create-honest/template/` is generated from this checkout at pack time,
+so never edit it by hand. To inspect and publish:
+
+```bash
+cd packages/create-honest
+npm pack --dry-run          # verify the tarball contains template/
+npm publish                 # requires npm login
+
+# or, from the repo root:
+pnpm --filter create-honest publish
+```
+
+`create-honest` is unscoped, so `npm create honest` resolves it. Bump
+`packages/create-honest/package.json`, then tag the release:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+> The `honest` name on npm belongs to another package, so this app must stay
+> private (it is marked `"private": true`). Only `create-honest` is published.
+<!-- scaffolder:remove-end -->
 
 #### Authentication
 

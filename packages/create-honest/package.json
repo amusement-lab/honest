@@ -1,0 +1,44 @@
+{
+  "name": "create-honest",
+  "version": "0.1.0",
+  "description": "Scaffold a new honest app: Hono + Drizzle + SQLite with a NestJS-style structure.",
+  "type": "module",
+  "bin": {
+    "create-honest": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "README.md",
+    "template"
+  ],
+  "engines": {
+    "node": ">=22.4.0"
+  },
+  "scripts": {
+    "prepare": "node scripts/prepare-template.js"
+  },
+  "keywords": [
+    "hono",
+    "drizzle",
+    "sqlite",
+    "typescript",
+    "starter",
+    "template",
+    "create"
+  ],
+  "license": "MIT",
+  "author": "amusement-lab",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/amusement-lab/honest.git",
+    "directory": "packages/create-honest"
+  },
+  "bugs": {
+    "url": "https://github.com/amusement-lab/honest/issues"
+  },
+  "homepage": "https://github.com/amusement-lab/honest#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "packageManager": "pnpm@12.18.0"
+}
