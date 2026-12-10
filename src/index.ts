@@ -1,7 +1,7 @@
 import 'dotenv/config'
 import { serve } from '@hono/node-server'
 
-import { client } from './db/index.ts'
+import { client } from './db/connection.ts'
 import { getEnv } from './env.ts'
 import app from './modules/app.module.ts'
 import { registerShutdownHandlers } from './utils/shutdown.util.ts'

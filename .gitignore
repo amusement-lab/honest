@@ -32,14 +32,11 @@ lerna-debug.log*
 .DS_Store
 
 # sqlite
+storage/
 *.db
 *.db-journal
 *.db-wal
 *.db-shm
-
-# Runtime database directory (migrations live in /drizzle, not here).
-# The leading slash keeps src/db/ — application source — tracked.
-/db/
 
 # test artifacts
 coverage/

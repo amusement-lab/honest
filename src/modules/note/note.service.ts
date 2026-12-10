@@ -1,7 +1,7 @@
 import { HTTPException } from 'hono/http-exception'
 import { and, eq } from 'drizzle-orm'
 
-import { db } from '../../db/index.ts'
+import { db } from '../../db/connection.ts'
 import { notes } from '../../db/schema.ts'
 import type { NoteCreate, NoteUpdate } from './note.entity.ts'
 

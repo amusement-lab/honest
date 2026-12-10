@@ -41,13 +41,13 @@ export function setup() {
   // Deletes the old file before any test worker starts; the guard lives inside.
   removeDatabaseFiles();
 
-  // `db/data/` is gitignored, so it does not exist on a fresh clone.
+  // `storage/data/` is gitignored, so it does not exist on a fresh clone.
   fs.mkdirSync(path.dirname(testDbPath), { recursive: true });
 
   // Close the handle so teardown can delete the file on Windows.
   const client = new Database(testDbPath);
   try {
-    migrate(drizzle(client), { migrationsFolder: './drizzle' });
+    migrate(drizzle({ client }), { migrationsFolder: './drizzle' });
   } finally {
     client.close();
   }

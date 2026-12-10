@@ -1,6 +1,6 @@
 import 'dotenv/config'
 
-import { client, db } from './index.ts'
+import { client, db } from './connection.ts'
 import { users } from './schema.ts'
 import { createHash } from '../utils/hash.util.ts'
 
