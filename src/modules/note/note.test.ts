@@ -1,8 +1,8 @@
 import { eq } from 'drizzle-orm'
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest'
 
 import { db } from '../../db/connection.ts'
-import { notes } from '../../db/schema.ts'
+import { notes, users } from '../../db/schema.ts'
 import {
   app,
   createTestAdmin,
@@ -20,6 +20,14 @@ const MISSING_ID = '550e8400-e29b-41d4-a716-446655440000'
 type ErrorBody = { message: string }
 
 let currentUser: Awaited<ReturnType<typeof createTestUser>>
+
+/**
+ * Hashing a password costs ~75 ms (600k PBKDF2 iterations). Register a single
+ * user once and reuse its row and token for every test instead of paying that
+ * cost in `beforeEach`.
+ */
+let seededUser: Awaited<ReturnType<typeof createTestUser>>
+let seededUserRow: typeof users.$inferSelect
 
 function notePayload(overrides: Record<string, unknown> = {}) {
   return {
@@ -43,9 +51,22 @@ async function createNote(overrides: Record<string, unknown> = {}, headers = cur
   return { res, body: await readJson<Note>(res) }
 }
 
-beforeEach(async () => {
+beforeAll(async () => {
   await resetDatabase()
-  currentUser = await createTestUser()
+  seededUser = await createTestUser()
+  const [row] = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, seededUser.body.user.id))
+  seededUserRow = row
+})
+
+beforeEach(async () => {
+  // `resetDatabase()` clears the users table too, so restore the same seeded
+  // row (id, password hash) rather than registering a new user.
+  await resetDatabase()
+  await db.insert(users).values(seededUserRow)
+  currentUser = seededUser
 })
 
 describe('authentication', () => {
