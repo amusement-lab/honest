@@ -1,9 +1,8 @@
-import { config } from 'dotenv';
 import { defineConfig } from 'vitest/config';
 
-// Load the test environment before any test module (or global setup) imports
-// the app. `config()` also populates `process.env`, which globalSetup reads.
-const testEnv = config({ path: '.env.test' }).parsed ?? {};
+// Run tests via `NODE_ENV=test varlock run -- vitest`. Varlock resolves
+// `.env.test` through the `@currentEnv` decorator in `.env.schema` and injects
+// it into this process, so the global setup and workers inherit the values.
 
 export default defineConfig({
   test: {
@@ -15,7 +14,5 @@ export default defineConfig({
     // Keep module state per file. Nothing closes the shared connection between
     // files, so `--no-isolate` works as well; this is a hygiene choice.
     isolate: true,
-    // Make the test environment explicit for the worker processes.
-    env: testEnv,
   },
 });

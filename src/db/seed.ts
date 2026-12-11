@@ -1,4 +1,4 @@
-import 'dotenv/config'
+import 'varlock/auto-load'
 
 import { client, db } from './connection.ts'
 import { users } from './schema.ts'
