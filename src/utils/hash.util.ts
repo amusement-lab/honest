@@ -6,15 +6,12 @@ const SALT_BYTES = 16
 const KEY_BYTES = 32
 
 /**
- * Matches OWASP's current PBKDF2-HMAC-SHA256 recommendation. Existing hashes
- * embed their own iteration count, so raising this only affects new hashes.
+ * Highest production count ever issued, so older hashes still verify when the
+ * configured count is lowered (for example in tests). Reject anything above it.
  */
-const PBKDF2_ITERATIONS = 600_000
+const PBKDF2_HISTORICAL_MAX_ITERATIONS = 600_000
 const PBKDF2_HASH = 'SHA-256'
 const ALGORITHM = 'pbkdf2-sha256'
-
-/** Highest count ever issued, so older hashes still verify. Reject anything above. */
-const PBKDF2_MAX_ITERATIONS = 600_000
 
 /**
  * Recorded in each hash so a future pepper rotation can tell which pepper
@@ -81,10 +78,10 @@ async function deriveKey(
 /**
  * Hashes a value using PBKDF2-HMAC-SHA256 from Web Crypto, with the value
  * peppered first. Returns a self-describing string:
- * `pbkdf2-sha256$i=10000$pv=1$<saltHex>$<derivedKeyHex>`
+ * `pbkdf2-sha256$i=600000$pv=1$<saltHex>$<derivedKeyHex>`
  */
 export async function createHash(value: string): Promise<string> {
-  const { PEPPER } = getEnv()
+  const { PEPPER, PBKDF2_ITERATIONS } = getEnv()
 
   const salt = randomBytes(SALT_BYTES)
   const peppered = await applyPepper(value, PEPPER)
@@ -105,13 +102,14 @@ export async function verifyHash(value: string, storedHash: string): Promise<boo
   if (algorithm !== ALGORITHM || !saltHexString || !derivedKeyHexString) return false
   if (pepperPart !== `pv=${PEPPER_VERSION}`) return false
 
+  const { PEPPER, PBKDF2_ITERATIONS } = getEnv()
+  const maxIterations = Math.max(PBKDF2_ITERATIONS, PBKDF2_HISTORICAL_MAX_ITERATIONS)
+
   const match = /^i=(\d+)$/.exec(paramsPart)
   const iterations = match ? Number(match[1]) : Number.NaN
-  if (!Number.isInteger(iterations) || iterations < 1 || iterations > PBKDF2_MAX_ITERATIONS) {
+  if (!Number.isInteger(iterations) || iterations < 1 || iterations > maxIterations) {
     return false
   }
-
-  const { PEPPER } = getEnv()
 
   try {
     const salt = hexToBytes(saltHexString)

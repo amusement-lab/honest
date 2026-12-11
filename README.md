@@ -70,10 +70,12 @@ PORT=3000
 JWT_SECRET=change-me-to-a-long-random-secret
 JWT_EXPIRES_IN=7d
 PEPPER=change-me-to-a-long-random-secret
+PBKDF2_ITERATIONS=600000
 ```
 
-Locally, `.env` is the source of app configuration; every value above is
-required and the process fails fast if one is missing. In production, `.env` is
+Locally, `.env` is the source of app configuration. Every value above except
+`PBKDF2_ITERATIONS` is required and the process fails fast if one is missing;
+`PBKDF2_ITERATIONS` defaults to `600000` when unset. In production, `.env` is
 optional: variables injected by the platform or systemd are already in
 `process.env`, and `dotenv` only fills values that are missing. Never commit or
 publicly expose `.env`.
@@ -100,7 +102,7 @@ This project uses `drizzle-orm` with `better-sqlite3` and `drizzle-kit` for sche
    ```
 
    > Migrations are a deploy step, not a startup step. Run `pnpm run db:migrate`
-   > on every deploy *before* `pnpm start`. If the schema is stale, the app still
+   > on every deploy _before_ `pnpm start`. If the schema is stale, the app still
    > starts; affected requests fail at runtime.
    >
    > `storage/data/` is gitignored, so create it on a fresh clone or deploy. The

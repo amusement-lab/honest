@@ -5,9 +5,13 @@ export type AppEnv = {
   JWT_SECRET: string
   JWT_EXPIRES_IN: string
   PEPPER: string
+  PBKDF2_ITERATIONS: number
 }
 
 type RawEnv = Record<string, string | undefined>
+
+/** OWASP-strength default used when `PBKDF2_ITERATIONS` is unset. */
+const DEFAULT_PBKDF2_ITERATIONS = 600_000
 
 /** Reads a required environment variable or fails fast. */
 function required(raw: RawEnv, name: string): string {
@@ -32,5 +36,6 @@ export function getEnv(): AppEnv {
     JWT_SECRET: required(raw, 'JWT_SECRET'),
     JWT_EXPIRES_IN: required(raw, 'JWT_EXPIRES_IN'),
     PEPPER: required(raw, 'PEPPER'),
+    PBKDF2_ITERATIONS: Number(raw.PBKDF2_ITERATIONS || DEFAULT_PBKDF2_ITERATIONS),
   }
 }
