@@ -1,6 +1,6 @@
 ### About
 
-I love NestJS and their workflow, but sadly, Cloudflare is not compatible with NestJS.
+I love NestJS and their workflow, but sadly, NestJS dont have base with Hono.
 This project is a template to mimic the NestJS workflow.
 
 ### Architecture
