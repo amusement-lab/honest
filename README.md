@@ -73,12 +73,15 @@ PEPPER=change-me-to-a-long-random-secret
 PBKDF2_ITERATIONS=600000
 ```
 
-Locally, `.env` is the source of app configuration. Every value above except
+[`.env.schema`](./.env.schema) is the source of truth: it declares every
+variable, its type, and which values are required or sensitive. Varlock resolves
+and validates that schema against `.env` (and optional `.env.local` /
+`.env.<NODE_ENV>` files) at startup, then injects the result into `process.env`;
+`getEnv()` in `src/env.ts` still reads it. Every value except
 `PBKDF2_ITERATIONS` is required and the process fails fast if one is missing;
-`PBKDF2_ITERATIONS` defaults to `600000` when unset. In production, `.env` is
-optional: variables injected by the platform or systemd are already in
-`process.env`, and `dotenv` only fills values that are missing. Never commit or
-publicly expose `.env`.
+`PBKDF2_ITERATIONS` defaults to `600000`. In production, `.env` is optional:
+variables injected by the platform or systemd take precedence over file values.
+Never commit or publicly expose `.env`.
 
 Tests use `.env.test`, which is ignored by Git and points at
 `./storage/data/sqlite.test.db`. Create it once from the committed example:
@@ -87,8 +90,8 @@ Tests use `.env.test`, which is ignored by Git and points at
 cp .env.test.example .env.test
 ```
 
-Vitest loads it through `vitest.config.ts`, so no test-specific code lives in the
-app.
+The `test` script runs Vitest through `varlock run` with `NODE_ENV=test`, so
+`.env.test` is resolved and validated by the same schema as the app.
 
 #### Database Setup
 
@@ -208,7 +211,8 @@ The built runtime needs:
 ```text
 dist/
 package.json
-node_modules/          # production dependencies
+node_modules/          # production dependencies, including varlock
+.env.schema            # varlock reads this at startup
 ```
 
 Plus either `.env` or injected environment variables. `drizzle/` is only needed

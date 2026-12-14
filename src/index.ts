@@ -1,4 +1,4 @@
-import 'dotenv/config'
+import 'varlock/auto-load'
 import { serve } from '@hono/node-server'
 
 import { client } from './db/connection.ts'
